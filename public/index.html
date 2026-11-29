@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Finance Q&A Evaluator</title>
-<meta name="description" content="Real-time AI evaluation of student questions and presenter responses during finance project presentations.">
+<title>FI 623 Q&A Evaluator</title>
+<meta name="description" content="Real-time AI evaluation of audience questions and presenter responses during FI 623 Investments stock-pitch presentations.">
 <style>
 /* ---------- Theme ---------- */
 :root{
@@ -12,35 +12,65 @@
   --text:#eeedf8; --muted:#9a98b8; --faint:#6e6c8a;
   --q:#7c73ff; --q-soft:#c0bbff; --q-dim:rgba(124,115,255,.22);
   --a:#2dcb8f; --a-dim:rgba(45,203,143,.16);
+  --risk:#f28c5a; --risk-dim:rgba(242,140,90,.18);
+  --client:#4fc3f7; --client-dim:rgba(79,195,247,.16);
+  --judge:#d4b85c; --judge-dim:rgba(212,184,92,.16);
   --t:#f0a847; --rec:#f05a5a; --ok:#059669; --err:#ff7b7b;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:var(--sans);padding:1.5rem 1rem 3rem;min-height:100vh;line-height:1.4}
-.wrap{max-width:760px;margin:0 auto}
+.wrap{max-width:820px;margin:0 auto}
 button{font-family:inherit;cursor:pointer}
 button:disabled{cursor:not-allowed}
 input,select,textarea{font-family:inherit}
 
 /* ---------- Header ---------- */
-.hdr{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:1rem}
+.hdr{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 .hdr h1{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.hdr h1 span{color:var(--muted);font-weight:500}
 .hdr p{font-size:12px;color:var(--muted);margin-top:3px}
-.hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.hdr-right label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-select#grp{background:var(--input);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-size:13px;font-weight:600;outline:none;max-width:260px}
-.excnt{background:linear-gradient(135deg,#6c63ff,#9d8fff);color:#fff;font-size:11px;font-weight:700;padding:6px 12px;border-radius:20px;white-space:nowrap}
+.seg{display:inline-flex;background:var(--input);border:1px solid var(--border);border-radius:9px;padding:3px;gap:3px}
+.seg button{background:transparent;border:none;color:var(--muted);font-size:12px;font-weight:700;padding:6px 12px;border-radius:6px}
+.seg button.active{background:#6c63ff;color:#fff}
+.seg button:hover:not(.active){color:var(--text)}
 
-/* ---------- Level selector ---------- */
-.levels{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
-.level-btn{flex:1;min-width:180px;padding:9px 12px;border-radius:9px;border:1px solid var(--border);background:var(--input);color:var(--muted);font-size:12px;font-weight:600;text-align:left;transition:all .15s}
-.level-btn:hover{border-color:var(--q)}
-.level-btn.active{background:#6c63ff;border-color:#6c63ff;color:#fff}
-.level-note{font-size:12px;color:var(--muted);margin-bottom:12px;min-height:16px}
+/* ---------- Schedule strip ---------- */
+.sched{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.slot{flex:1;min-width:118px;background:var(--input);border:1px solid var(--border);border-radius:9px;padding:7px 9px;text-align:left;color:var(--muted);transition:all .15s}
+.slot:hover{border-color:var(--q)}
+.slot.active{background:#6c63ff;border-color:#6c63ff;color:#fff}
+.slot .t{font-size:10px;font-family:var(--mono);opacity:.8}
+.slot .g{font-size:12.5px;font-weight:700;margin-top:1px}
+.slot .k{font-size:11px;opacity:.9}
+.slot.done .g::after{content:" ✓";opacity:.7}
+
+/* ---------- Now presenting ---------- */
+.now{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+@media(max-width:600px){.now{grid-template-columns:1fr}}
+.now .big{font-size:16px;font-weight:700}
+.now .big em{font-style:normal;color:var(--q-soft);font-family:var(--mono);font-size:15px}
+.now .sub{font-size:12px;color:var(--muted);margin-top:3px}
+.now .nav{display:flex;gap:6px}
+.now .nav button{background:var(--input);border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:6px 10px;font-size:12px;font-weight:600}
+.now .nav button:hover{color:var(--text);border-color:var(--q)}
+.excnt{background:linear-gradient(135deg,#6c63ff,#9d8fff);color:#fff;font-size:11px;font-weight:700;padding:5px 11px;border-radius:20px;white-space:nowrap}
+
+/* ---------- Asked by ---------- */
+.askrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.askrow .lbl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-right:4px}
+.role{padding:7px 11px;border-radius:20px;border:1px solid var(--border);background:var(--input);color:var(--muted);font-size:12px;font-weight:600;transition:all .15s}
+.role small{font-weight:500;opacity:.85}
+.role:hover{color:var(--text)}
+.role.active.risk{background:var(--risk-dim);border-color:var(--risk);color:var(--risk)}
+.role.active.client{background:var(--client-dim);border-color:var(--client);color:var(--client)}
+.role.active.judge{background:var(--judge-dim);border-color:var(--judge);color:var(--judge)}
+.role.active.other{background:var(--q-dim);border-color:var(--q);color:var(--q-soft)}
+.rolehint{font-size:11.5px;color:var(--muted);margin:-4px 0 10px;min-height:14px}
 
 /* ---------- Context ---------- */
-.ctx-wrap{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.ctx-wrap{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:9px 14px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
 .ctx-wrap label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
 .ctx-wrap input{flex:1;background:transparent;border:none;outline:none;font-size:13px;color:var(--text)}
 .ctx-wrap input::placeholder{color:var(--faint)}
@@ -53,9 +83,9 @@ select#grp{background:var(--input);border:1px solid var(--border);color:var(--te
 .promptbox-tag{font-size:10px;font-weight:700;padding:3px 8px;border-radius:12px;background:var(--q-dim);color:var(--q-soft)}
 .promptbox-body{display:none;padding:0 12px 12px}
 .promptbox.open .promptbox-body{display:block}
-.promptbox textarea{width:100%;min-height:220px;background:var(--input);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12px;line-height:1.55;padding:10px;resize:vertical;outline:none}
+.promptbox textarea{width:100%;min-height:260px;background:var(--input);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12px;line-height:1.55;padding:10px;resize:vertical;outline:none}
 .promptbox-actions{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
-.promptbox-actions .hint{font-size:11px;color:var(--faint);flex:1}
+.promptbox-actions .hint{font-size:11px;color:var(--faint);flex:1;line-height:1.5}
 .smallbtn{font-size:11px;font-weight:600;padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:var(--input);color:var(--muted)}
 .smallbtn:hover{color:var(--text);border-color:var(--q)}
 
@@ -100,7 +130,7 @@ textarea.tbox::placeholder{color:var(--faint)}
 .scorepanel{display:none;background:var(--panel);border:1px solid var(--q);border-radius:12px;padding:14px 16px;margin-bottom:10px}
 .scorepanel.on{display:block;animation:fadeup .25s ease}
 @keyframes fadeup{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-.sp-label{font-size:11px;font-weight:700;color:var(--q-soft);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sp-label{font-size:11px;font-weight:700;color:var(--q-soft);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .sp-label .meta{font-weight:500;color:var(--faint);text-transform:none;letter-spacing:0;font-family:var(--mono);font-size:11px}
 .sc-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
 .sc-field label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
@@ -108,6 +138,8 @@ textarea.tbox::placeholder{color:var(--faint)}
 .sc-input{width:84px;padding:8px 10px;font-size:17px;font-weight:700;border-radius:8px;outline:none;text-align:center;border:2px solid;font-family:var(--mono);background:var(--input)}
 .sc-input.q{border-color:var(--q);color:var(--q-soft)}
 .sc-input.a{border-color:var(--a);color:var(--a)}
+.sc-input:disabled{opacity:.35}
+.sc-note{font-size:10.5px;color:var(--faint);margin-top:4px}
 .sc-combined{font-size:26px;font-weight:700;color:var(--t);font-family:var(--mono);padding-top:4px}
 .sc-combined span{font-size:13px;color:var(--muted);font-weight:400}
 .fb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
@@ -137,20 +169,21 @@ textarea.tbox::placeholder{color:var(--faint)}
 .copybtn:hover{filter:brightness(1.15)}
 .clrlogbtn{font-size:11px;color:var(--faint);background:none;border:none;text-decoration:underline}
 .logtable-wrap{border:1px solid var(--border);border-radius:10px;overflow:auto}
-table{width:100%;border-collapse:collapse;font-size:12px;min-width:720px}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:760px}
 th{padding:9px 10px;text-align:left;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;background:var(--panel);border-bottom:1px solid var(--border);white-space:nowrap}
 td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--muted);vertical-align:top}
 tr:last-child td{border-bottom:none}
 tr:hover td{background:var(--panel)}
 .gtag{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;background:var(--q-dim);color:var(--q-soft);white-space:nowrap}
-.ltag{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--input);color:var(--muted)}
-.cell{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rtag{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.rtag.risk{background:var(--risk-dim);color:var(--risk)} .rtag.client{background:var(--client-dim);color:var(--client)}
+.rtag.judge{background:var(--judge-dim);color:var(--judge)} .rtag.other{background:var(--input);color:var(--muted)}
+.cell{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .num{text-align:center;font-weight:700;font-family:var(--mono)}
 .num.q{color:var(--q-soft)} .num.a{color:var(--a)} .num.t{color:var(--t)}
 .delbtn{background:none;border:none;color:var(--faint);font-size:14px;line-height:1}
 .delbtn:hover{color:var(--rec)}
-.foot{margin-top:1.5rem;font-size:11px;color:var(--faint);text-align:center}
-.foot a{color:var(--muted)}
+.foot{margin-top:1.5rem;font-size:11px;color:var(--faint);text-align:center;line-height:1.6}
 </style>
 </head>
 <body>
@@ -158,33 +191,43 @@ tr:hover td{background:var(--panel)}
 
   <div class="hdr">
     <div>
-      <h1>Finance Q&A Evaluator</h1>
-      <p>Record or type the question and response → Evaluate → review scores → Save to log</p>
+      <h1 id="title">FI 623 Investments <span>· Presentation Q&A Evaluator</span></h1>
+      <p id="subtitle"></p>
     </div>
-    <div class="hdr-right">
-      <label for="grp">Presenting</label>
-      <select id="grp" onchange="persist()"></select>
-      <div class="excnt" id="excnt">Exchange #1</div>
+    <div class="seg" id="sections"></div>
+  </div>
+
+  <div class="sched" id="sched"></div>
+
+  <div class="now">
+    <div>
+      <div class="big" id="now-big"></div>
+      <div class="sub" id="now-sub"></div>
+    </div>
+    <div class="nav">
+      <button onclick="stepGroup(-1)" title="Previous group">‹ Prev</button>
+      <span class="excnt" id="excnt">Exchange #1</span>
+      <button onclick="stepGroup(1)" title="Next group">Next ›</button>
     </div>
   </div>
 
-  <div class="levels" id="levels"></div>
-  <div class="level-note" id="level-note"></div>
+  <div class="askrow" id="askrow"><span class="lbl">Asked by</span></div>
+  <div class="rolehint" id="rolehint"></div>
 
   <div class="ctx-wrap">
     <label for="ctx">Context</label>
-    <input id="ctx" type="text" placeholder="e.g. AAPL earnings miss, TSLA recall news, NVDA AI chip fundamentals…" oninput="persist()">
+    <input id="ctx" type="text" placeholder="Auto-filled from the schedule — add the thesis or anything the judge should know" oninput="persist()">
   </div>
 
   <div class="promptbox" id="promptbox">
     <div class="promptbox-hdr">
-      <button class="toggle" onclick="togglePrompt()" id="prompt-toggle">Show prompt template ▾</button>
-      <span class="promptbox-tag" id="lvl-indicator"></span>
+      <button class="toggle" onclick="togglePrompt()" id="prompt-toggle">Show grading prompt ▾</button>
+      <span class="promptbox-tag">Graduate · FI 623</span>
     </div>
     <div class="promptbox-body">
       <textarea id="prompt-tpl" oninput="savePrompt()" spellcheck="false"></textarea>
       <div class="promptbox-actions">
-        <span class="hint">Placeholders: {{GROUP}} {{EX}} {{CTX}} {{Q}} {{A}} — edits are saved in this browser for the selected level.</span>
+        <span class="hint">Placeholders filled at send time: {{SECTION}} {{GROUP}} {{TICKERS}} {{EX}} {{CTX}} {{ASKER}} {{ROLE}} {{ROLE_BRIEF}} {{Q}} {{A}}. Edits are saved in this browser.</span>
         <button class="smallbtn" onclick="resetPrompt()">Reset to default</button>
       </div>
     </div>
@@ -194,22 +237,22 @@ tr:hover td{background:var(--panel)}
     <div class="panel" id="pnl-q">
       <div class="phead">
         <span class="pill q">Q</span>
-        <span class="ptitle q">Audience question</span>
+        <span class="ptitle q" id="q-title">Question</span>
         <button class="rbtn q-idle" id="btn-q" onclick="toggleRec('q')"><span class="rdot"></span>Record</button>
       </div>
       <div class="pbody">
-        <textarea class="tbox" id="txt-q" rows="3" placeholder="Record or type question…" oninput="onChange('q')"></textarea>
+        <textarea class="tbox" id="txt-q" rows="3" placeholder="Record or type the question…" oninput="onChange('q')"></textarea>
         <button class="clrlink" id="clr-q" onclick="clearBox('q')">clear</button>
       </div>
     </div>
     <div class="panel" id="pnl-a">
       <div class="phead">
         <span class="pill a">A</span>
-        <span class="ptitle a">Presenter response</span>
+        <span class="ptitle a" id="a-title">Presenter response</span>
         <button class="rbtn a-idle" id="btn-a" onclick="toggleRec('a')"><span class="rdot"></span>Record</button>
       </div>
       <div class="pbody">
-        <textarea class="tbox" id="txt-a" rows="3" placeholder="Record or type response…" oninput="onChange('a')"></textarea>
+        <textarea class="tbox" id="txt-a" rows="3" placeholder="Record or type the response…" oninput="onChange('a')"></textarea>
         <button class="clrlink" id="clr-a" onclick="clearBox('a')">clear</button>
       </div>
     </div>
@@ -217,7 +260,7 @@ tr:hover td{background:var(--panel)}
 
   <div class="evalrow">
     <button class="evalbtn" id="evalbtn" onclick="doEval()" disabled>Evaluate this exchange ↗</button>
-    <button class="nextbtn" onclick="reset()" title="Clear both boxes without logging">Next</button>
+    <button class="nextbtn" onclick="reset()" title="Clear both boxes without logging">Discard</button>
   </div>
   <div class="errbox" id="errbox"></div>
 
@@ -227,6 +270,7 @@ tr:hover td{background:var(--panel)}
       <div class="sc-field q">
         <label for="sc-q">Question /10</label>
         <input class="sc-input q" id="sc-q" type="number" min="0" max="10" step="0.01" placeholder="—" oninput="calcCombined()">
+        <div class="sc-note" id="sc-q-note"></div>
       </div>
       <div class="sc-field a">
         <label for="sc-a">Response /10</label>
@@ -238,11 +282,11 @@ tr:hover td{background:var(--panel)}
       </div>
     </div>
     <div class="fb">
-      <div class="fb-card q">
+      <div class="fb-card q" id="fb-card-q">
         <h4>Question feedback</h4>
         <p id="fb-q">—</p>
         <div class="upgrade" id="up-q" style="display:none">
-          <b>A stronger question</b>
+          <b>A stronger question in this role</b>
           <p id="up-q-text"></p>
           <div class="why" id="up-q-why"></div>
         </div>
@@ -277,19 +321,19 @@ tr:hover td{background:var(--panel)}
     <div class="logtable-wrap">
       <table>
         <thead><tr>
-          <th>Group</th><th>Ex</th><th>Lvl</th><th>Question</th>
+          <th>Section</th><th>Presenting</th><th>Ex</th><th>Asked by</th><th>Question</th>
           <th style="color:var(--q-soft)">Q /10</th>
           <th style="color:var(--a)">A /10</th>
           <th style="color:var(--t)">Total</th>
-          <th>Q feedback</th><th>A feedback</th><th>Time</th><th></th>
+          <th>Time</th><th></th>
         </tr></thead>
         <tbody id="logbody"></tbody>
       </table>
     </div>
   </div>
 
-  <p class="foot">Scores are AI-generated suggestions. The instructor reviews every exchange and sets final grades.
-    Voice input uses the browser's Web Speech API (Chrome or Edge).</p>
+  <p class="foot">Scores are AI-generated suggestions; the instructor reviews every exchange and sets final grades.<br>
+    Judges' questions are not graded — only the presenters' response to them. Voice input needs Chrome or Edge.</p>
 </div>
 
 <script>
@@ -300,87 +344,95 @@ tr:hover td{background:var(--panel)}
 // Endpoint of the serverless proxy (see netlify/functions/evaluate.js).
 const API_URL = "/.netlify/functions/evaluate";
 
-// Presenting groups, in presentation order. Tickers are optional but help
-// the model judge relevance. Add or remove lines freely.
-const GROUPS = [
-  "1. Group 7 — AAPL, CMI, AMD",
-  "2. Group 4 — XOM, JNJ, COST",
-  "3. Group 2 — UBER, LLY, WMT",
-  "4. Group 6 — ABNB, KO, SNDK",
-  "5. Group 1 — NVDA, NFLX",
-  "6. Group 5 — PLTR, AXP, LULU",
-  "7. Group 3 — MSFT, NKE, GOOGL",
+const COURSE = { code: "FI 623", title: "Investments", term: "Fall 2026" };
+
+// One entry per section. `unit` is what the schedule calls a group.
+// Student names are intentionally NOT included here (this file is public).
+const SECTIONS = [
+  {
+    id: "FI623-1", label: "FI623-1", unit: "Group", judges: "External judges",
+    when: "Tue Dec 1, 2026 · 11:00 AM–1:50 PM · 12-min pitch + 10-min Q&A",
+    slots: [
+      { time: "11:05–11:27 AM",    group: "Group 1", tickers: "MSFT / AMZN",  risk: "Group 3", client: "Group 7" },
+      { time: "11:27–11:49 AM",    group: "Group 2", tickers: "JNJ / HOOD",   risk: "Group 5", client: "Group 8" },
+      { time: "11:49 AM–12:11 PM", group: "Group 3", tickers: "KO / META",    risk: "Group 7", client: "Group 9" },
+      { time: "12:11–12:33 PM",    group: "Group 5", tickers: "LLY / NVDA",   risk: "Group 8", client: "Group 1" },
+      { time: "12:33–12:55 PM",    group: "Group 7", tickers: "GOOGL / COST", risk: "Group 9", client: "Group 2" },
+      { time: "12:55–1:17 PM",     group: "Group 8", tickers: "CVX / VRT",    risk: "Group 1", client: "Group 3" },
+      { time: "1:17–1:39 PM",      group: "Group 9", tickers: "AXON / MCK",   risk: "Group 2", client: "Group 5" },
+    ],
+  },
+  {
+    id: "FI623-2", label: "FI623-2", unit: "Team", judges: "Alumni judges",
+    when: "Tue Dec 1, 2026 · 6:30–9:00 PM · 15-min pitch + 10-min Q&A",
+    slots: [
+      { time: "6:35–7:00 PM", group: "Team 1", tickers: "MU / XOM",    risk: "Team 3", client: "Team 4" },
+      { time: "7:00–7:25 PM", group: "Team 2", tickers: "META / COST", risk: "Team 4", client: "Team 5" },
+      { time: "7:25–7:50 PM", group: "Team 3", tickers: "KO / AMD",    risk: "Team 5", client: "Team 1" },
+      { time: "7:50–8:15 PM", group: "Team 4", tickers: "MSFT / LLY",  risk: "Team 1", client: "Team 2" },
+      { time: "8:15–8:40 PM", group: "Team 5", tickers: "AVGO / TSLA", risk: "Team 2", client: "Team 3" },
+    ],
+  },
 ];
 
-// Course levels. Each has a default grading prompt. Instructors can edit
-// the prompt in the UI; edits are kept in this browser's localStorage.
-const LEVELS = {
-  entry: {
-    label: "Finance — undergrad — entry class level",
-    note: "First-year students. Generous: scores ~30% higher than the senior baseline.",
+// Who is asking. The brief is sent to the model so it can judge whether the
+// question stays in role. Edit the briefs to match your assignment sheet.
+const ROLES = {
+  judge: {
+    label: "External judge", graded: false,
+    hint: "Judge questions are not graded — only the presenters' response is scored.",
+    brief: "An industry or alumni judge. Do NOT grade the question. Score only the presenters' response.",
   },
-  senior: {
-    label: "Finance — undergrad — senior level",
-    note: "Senior level (baseline). Standard rubric, strict but fair.",
+  risk: {
+    label: "Risk Officer", graded: true,
+    hint: "Should probe downside: volatility, drawdown, correlation between the two names, concentration, valuation risk, leverage, scenario/stress, what breaks the thesis.",
+    brief: "The firm's Risk Officer reviewing this two-stock recommendation before it reaches clients. A strong Risk Officer question targets what could go wrong with THESE positions: volatility and drawdown history, correlation and concentration between the two names, valuation risk, leverage or balance-sheet fragility, sensitivity to rates, macro or sector shocks, scenario or stress outcomes, position sizing and exit discipline, and what evidence would falsify the thesis.",
   },
-  expert: {
-    label: "Finance — graduate — expert level",
-    note: "Graduate / MBA. Scores ~20% lower than the senior baseline; demands advanced reasoning.",
+  client: {
+    label: "Prospective Client", graded: true,
+    hint: "Should probe suitability and value: thesis in plain terms, expected return vs. risk, horizon, fit in a portfolio, costs, what would change the recommendation.",
+    brief: "A prospective client deciding whether to act on this recommendation. A strong Prospective Client question tests whether it is right for them: the thesis in plain language, expected return relative to the risk taken, time horizon, how the two names fit in a diversified portfolio, costs and taxes, what the group would do if prices moved sharply against them, and what would make them change the recommendation.",
+  },
+  other: {
+    label: "Other", graded: true,
+    hint: "Any other student or audience member. Graded on relevance and depth; no role requirement.",
+    brief: "A student or audience member with no assigned role. Grade relevance and depth; role fidelity does not apply.",
   },
 };
 
-const RUBRIC = `Score the question and response using:
-PART A — QUESTION (/10): A1 Relevance to topic /5; A2 Depth & critical thinking /5
-PART B — PRESENTER RESPONSE (/10): B1 Accuracy & financial knowledge /3.5; B2 Depth & elaboration /3.5; B3 Clarity & communication /3
+const DEFAULT_PROMPT = `[${COURSE.code} ${COURSE.title.toUpperCase()} — GRADUATE-LEVEL stock-pitch Q&A grading]
+Section: {{SECTION}} | Presenting: {{GROUP}} ({{TICKERS}}) | Exchange #{{EX}}
+Context: {{CTX}}
+Questioner: {{ASKER}}
+Questioner's role brief: {{ROLE_BRIEF}}
+
+Question: "{{Q}}"
+Response: "{{A}}"
+
+GRADING CALIBRATION: Graduate-level finance students held to a HIGHER standard. Your scores should average ~20% LOWER than for a senior undergrad. Demand deep analytical reasoning, awareness of advanced concepts (e.g., risk-adjusted returns, multiples vs DCF, capital-structure trade-offs, correlation and diversification, scenario analysis), and synthesis across perspectives. Surface-level or generic answers should not score above 6.00/10. If a typical senior-level grade would be 10.00/10, give about 8.00/10 here.
+
+ROLE FIDELITY: Judge the question against the questioner's role brief above. Reward questions that stay in role AND use specifics from this pitch (these two tickers, the stated thesis, numbers the presenters gave). Penalize generic questions that any audience member could ask of any pitch. If the questioner is an External judge, do not grade the question: output Q_TOTAL:NA and leave QUESTION_FEEDBACK, QUESTION_UPGRADE and QUESTION_WHY as "n/a"; grade only the response.
+
+Score using:
+PART A — QUESTION (/10): A1 Relevance to this pitch & role fidelity /5; A2 Depth & critical thinking /5
+PART B — PRESENTER RESPONSE (/10): B1 Accuracy & financial knowledge /3.5; B2 Depth & elaboration — uses numbers, acknowledges trade-offs, defends the recommendation /3.5; B3 Clarity & communication /3
 
 Use precise scores to TWO DECIMAL PLACES (e.g., 8.25, 7.50, 9.75). Do NOT round to whole numbers — distinguish between answers with finer granularity.
 
 Output STRICTLY in this format with these exact labels (no extra prose before or after):
-Q_TOTAL:[number 0.00-10.00 with two decimals]
+Q_TOTAL:[number 0.00-10.00 with two decimals, or NA for a judge]
 A_TOTAL:[number 0.00-10.00 with two decimals]
-QUESTION_FEEDBACK:[one sentence explaining what the question did well or poorly]
-QUESTION_UPGRADE:[rewrite the question in one sentence as a stronger {{LEVEL}}-level version]
-QUESTION_WHY:[one sentence explaining specifically why the upgraded version shows better analytical thinking]
-RESPONSE_FEEDBACK:[one sentence explaining what the response did well or poorly]
-RESPONSE_UPGRADE:[rewrite the response in one to two sentences as a model {{LEVEL}}-level answer]
-RESPONSE_WHY:[one sentence explaining specifically what makes the upgraded response stronger at this level]`;
-
-const HEADER = `Group: {{GROUP}} | Exchange #{{EX}}
-Context: {{CTX}}
-
-Question: "{{Q}}"
-Response: "{{A}}"`;
-
-const LEVEL_PROMPTS = {
-  entry: `[FI 118 — Introduction to Finance — UNDERGRADUATE ENTRY-LEVEL grading]
-${HEADER}
-
-GRADING CALIBRATION: First-year undergrads new to finance. Be GENEROUS — your scores should average ~30% HIGHER than for a senior undergrad. Reward genuine engagement with basic concepts; give partial credit liberally. If a typical senior-level Q score would be 6.00/10, give about 7.80/10 here. Apply the same +30% lift to the response.
-
-${RUBRIC.replace(/\{\{LEVEL\}\}/g, "entry-level undergraduate")}`,
-
-  senior: `[FI 118 — UNDERGRADUATE SENIOR-LEVEL finance grading]
-${HEADER}
-
-GRADING CALIBRATION: Senior undergrads expected to demonstrate solid command of investment fundamentals, ratio analysis, and ability to defend recommendations. Use the standard rubric — strict but fair. This is the BASELINE level. Answers that correctly identify a metric and link it to a conclusion deserve full credit even without graduate-level nuance.
-
-${RUBRIC.replace(/\{\{LEVEL\}\}/g, "undergraduate")}`,
-
-  expert: `[GRADUATE-LEVEL EXPERT FINANCE grading]
-${HEADER}
-
-GRADING CALIBRATION: Graduate-level finance students held to a HIGHER standard. Your scores should average ~20% LOWER than for a senior undergrad. Demand deep analytical reasoning, awareness of advanced concepts (e.g., risk-adjusted returns, multiples vs DCF, capital-structure trade-offs), and synthesis across perspectives. Surface-level or generic answers should not score above 6.00/10. If a typical senior-level grade would be 10.00/10, give about 8.00/10 here.
-
-${RUBRIC.replace(/\{\{LEVEL\}\}/g, "graduate")}`,
-};
+QUESTION_FEEDBACK:[one sentence on what the question did well or poorly, including whether it stayed in role]
+QUESTION_UPGRADE:[rewrite the question in one sentence as a stronger graduate-level version in the same role]
+QUESTION_WHY:[one sentence explaining specifically why the upgraded version is analytically stronger]
+RESPONSE_FEEDBACK:[one sentence on what the response did well or poorly]
+RESPONSE_UPGRADE:[rewrite the response in two sentences as a model graduate-level answer]
+RESPONSE_WHY:[one sentence explaining specifically what makes the upgraded response analytically stronger]`;
 
 /* =====================================================================
    State
    ===================================================================== */
-const LS = {
-  level: "fqa.level", prompt: "fqa.prompt.", log: "fqa.log", n: "fqa.n",
-  code: "fqa.code", group: "fqa.group", ctx: "fqa.ctx",
-};
+const LS = { section: "fi623.section", group: "fi623.group.", role: "fi623.role", prompt: "fi623.prompt", log: "fi623.log", code: "fqa.code", ctxEdit: "fi623.ctx." };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
@@ -389,80 +441,116 @@ const store = {
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recs = { q: null, a: null }, active = { q: false, a: false }, texts = { q: "", a: "" };
-let level = store.get(LS.level, "senior");
-let n = store.get(LS.n, 1);
+let secIdx = 0, slotIdx = 0, role = "judge";
 let log = store.get(LS.log, []);
-let pending = null;   // the evaluated-but-not-yet-saved exchange
-let busy = false;
+let pending = null, busy = false;
 
 const $ = (id) => document.getElementById(id);
+const sec = () => SECTIONS[secIdx];
+const slot = () => sec().slots[slotIdx];
+const exNo = () => log.filter((r) => r.section === sec().id && r.group === slot().group).length + 1;
 
 /* =====================================================================
-   Init
+   Init / render
    ===================================================================== */
 function init() {
-  const grp = $("grp");
-  GROUPS.forEach((g) => { const o = document.createElement("option"); o.textContent = g; o.value = g; grp.appendChild(o); });
-  const savedGroup = store.get(LS.group, null);
-  if (savedGroup && GROUPS.includes(savedGroup)) grp.value = savedGroup;
-  $("ctx").value = store.get(LS.ctx, "");
+  const savedSec = store.get(LS.section, SECTIONS[0].id);
+  secIdx = Math.max(0, SECTIONS.findIndex((s) => s.id === savedSec));
+  const savedRole = store.get(LS.role, "judge");
+  role = ROLES[savedRole] ? savedRole : "judge";
 
-  const lv = $("levels");
-  Object.keys(LEVELS).forEach((k) => {
-    const b = document.createElement("button");
-    b.id = "lvl-" + k; b.className = "level-btn"; b.textContent = LEVELS[k].label;
-    b.onclick = () => applyLevel(k);
-    lv.appendChild(b);
+  const segs = $("sections");
+  SECTIONS.forEach((s, i) => {
+    const b = document.createElement("button"); b.textContent = s.label; b.id = "sec-" + s.id;
+    b.onclick = () => setSection(i); segs.appendChild(b);
   });
-  applyLevel(LEVELS[level] ? level : "senior");
-  $("excnt").textContent = "Exchange #" + n;
+  Object.keys(ROLES).forEach((k) => {
+    const b = document.createElement("button"); b.id = "role-" + k; b.className = "role " + k;
+    b.onclick = () => setRole(k); $("askrow").appendChild(b);
+  });
+  $("prompt-tpl").value = store.get(LS.prompt, null) || DEFAULT_PROMPT;
   renderLog();
+  setSection(secIdx, true);
 }
+
+function setSection(i, initial) {
+  secIdx = i; store.set(LS.section, sec().id);
+  SECTIONS.forEach((s) => $("sec-" + s.id).classList.toggle("active", s.id === sec().id));
+  $("subtitle").textContent = sec().when + " · " + sec().judges + " ask first, then the assigned " + sec().unit.toLowerCase() + "s";
+  const saved = store.get(LS.group + sec().id, 0);
+  slotIdx = Math.min(Math.max(0, saved), sec().slots.length - 1);
+  renderSchedule(); setSlot(slotIdx, true);
+  if (!initial) reset();
+}
+
+function renderSchedule() {
+  const el = $("sched"); el.innerHTML = "";
+  sec().slots.forEach((s, i) => {
+    const b = document.createElement("button"); b.className = "slot"; b.id = "slot-" + i;
+    const done = log.some((r) => r.section === sec().id && r.group === s.group);
+    if (done) b.classList.add("done");
+    b.innerHTML = `<div class="t">${esc(s.time)}</div><div class="g">${esc(s.group)}</div><div class="k">${esc(s.tickers)}</div>`;
+    b.onclick = () => { setSlot(i); reset(); };
+    el.appendChild(b);
+  });
+}
+
+function setSlot(i, initial) {
+  slotIdx = i; store.set(LS.group + sec().id, i);
+  sec().slots.forEach((_, j) => $("slot-" + j).classList.toggle("active", j === i));
+  const s = slot();
+  $("now-big").innerHTML = `${esc(s.group)} <em>${esc(s.tickers)}</em>`;
+  $("now-sub").textContent = `${s.time} · Risk Officer: ${s.risk} · Prospective Client: ${s.client}`;
+  // Context: schedule-derived default, unless the instructor edited it for this group
+  const edited = store.get(LS.ctxEdit + sec().id + ":" + s.group, null);
+  $("ctx").value = edited !== null ? edited : defaultCtx(s);
+  renderRoles(); updateEx();
+}
+function defaultCtx(s) { return `${COURSE.code} ${COURSE.title} two-stock pitch: ${s.tickers}`; }
+
+function renderRoles() {
+  const s = slot();
+  Object.keys(ROLES).forEach((k) => {
+    const b = $("role-" + k);
+    const who = k === "risk" ? s.risk : k === "client" ? s.client : "";
+    b.innerHTML = esc(ROLES[k].label) + (who ? ` <small>· ${esc(who)}</small>` : "");
+    b.classList.toggle("active", k === role);
+  });
+  $("rolehint").textContent = ROLES[role].hint;
+  $("q-title").textContent = role === "judge" ? "Judge's question (not graded)" : `${ROLES[role].label}'s question`;
+}
+function setRole(k) { role = k; store.set(LS.role, k); renderRoles(); }
+function stepGroup(d) { const n = slotIdx + d; if (n < 0 || n >= sec().slots.length) return; setSlot(n); reset(); }
+function updateEx() { $("excnt").textContent = "Exchange #" + exNo(); }
 
 function persist() {
-  store.set(LS.group, $("grp").value);
-  store.set(LS.ctx, $("ctx").value);
+  const s = slot(); const v = $("ctx").value;
+  if (v === defaultCtx(s)) store.del(LS.ctxEdit + sec().id + ":" + s.group);
+  else store.set(LS.ctxEdit + sec().id + ":" + s.group, v);
 }
 
-/* =====================================================================
-   Level + prompt template
-   ===================================================================== */
-function applyLevel(k) {
-  level = k; store.set(LS.level, k);
-  Object.keys(LEVELS).forEach((x) => $("lvl-" + x).classList.toggle("active", x === k));
-  $("level-note").textContent = LEVELS[k].note;
-  $("lvl-indicator").textContent = LEVELS[k].label;
-  loadPrompt();
-}
-function loadPrompt() {
-  const saved = store.get(LS.prompt + level, null);
-  $("prompt-tpl").value = saved || LEVEL_PROMPTS[level];
-}
-function savePrompt() { store.set(LS.prompt + level, $("prompt-tpl").value); }
+/* ---------- Prompt template ---------- */
+function savePrompt() { store.set(LS.prompt, $("prompt-tpl").value); }
 function resetPrompt() {
-  if (!confirm("Reset the " + LEVELS[level].label + " prompt to the default?")) return;
-  store.del(LS.prompt + level); loadPrompt();
+  if (!confirm("Reset the grading prompt to the default?")) return;
+  store.del(LS.prompt); $("prompt-tpl").value = DEFAULT_PROMPT;
 }
 function togglePrompt() {
   const open = $("promptbox").classList.toggle("open");
-  $("prompt-toggle").textContent = open ? "Hide prompt template ▴" : "Show prompt template ▾";
+  $("prompt-toggle").textContent = open ? "Hide grading prompt ▴" : "Show grading prompt ▾";
 }
 
 /* =====================================================================
    Q / A inputs
    ===================================================================== */
 function onChange(side) {
-  const ta = $("txt-" + side);
-  texts[side] = ta.value;
-  autosize(ta);
+  const ta = $("txt-" + side); texts[side] = ta.value; autosize(ta);
   $("clr-" + side).style.display = ta.value.trim() ? "block" : "none";
-  paintPanel(side);
-  checkReady();
+  paintPanel(side); checkReady();
 }
 function autosize(ta) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
 function paintPanel(side) {
-  const p = $("pnl-" + side);
-  p.className = "panel" + (active[side] ? " rec" : texts[side].trim() ? (side === "q" ? " has-q" : " has-a") : "");
+  $("pnl-" + side).className = "panel" + (active[side] ? " rec" : texts[side].trim() ? (side === "q" ? " has-q" : " has-a") : "");
 }
 function checkReady() {
   const ready = texts.q.trim().length > 3 && texts.a.trim().length > 3;
@@ -470,10 +558,8 @@ function checkReady() {
   if (!busy) { eb.disabled = !ready; eb.textContent = pending ? "Re-evaluate ↗" : "Evaluate this exchange ↗"; eb.className = "evalbtn"; }
 }
 function clearBox(side) {
-  texts[side] = "";
-  const ta = $("txt-" + side); ta.value = ""; ta.style.height = "auto";
-  $("clr-" + side).style.display = "none";
-  paintPanel(side); checkReady();
+  texts[side] = ""; const ta = $("txt-" + side); ta.value = ""; ta.style.height = "auto";
+  $("clr-" + side).style.display = "none"; paintPanel(side); checkReady();
 }
 
 /* ---------- Voice (Web Speech API) ---------- */
@@ -482,15 +568,13 @@ function toggleRec(side) {
   active[side] ? stopRec(side) : startRec(side);
 }
 function startRec(side) {
-  const other = side === "q" ? "a" : "q";
-  if (active[other]) stopRec(other);
+  const other = side === "q" ? "a" : "q"; if (active[other]) stopRec(other);
   const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = "en-US";
   let finalText = texts[side].trim() ? texts[side].trim() + " " : "";
   r.onresult = (e) => {
     let interim = "";
     for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + " ";
-      else interim += e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + " "; else interim += e.results[i][0].transcript;
     }
     const ta = $("txt-" + side); ta.value = finalText + interim; texts[side] = ta.value;
     autosize(ta); $("clr-" + side).style.display = ta.value.trim() ? "block" : "none"; checkReady();
@@ -512,100 +596,109 @@ function stopRec(side) {
 /* =====================================================================
    Evaluate
    ===================================================================== */
-function renderPrompt(grp, ctx, q, a) {
-  return $("prompt-tpl").value
-    .replace(/\{\{GROUP\}\}/g, grp).replace(/\{\{EX\}\}/g, String(n))
-    .replace(/\{\{CTX\}\}/g, ctx).replace(/\{\{Q\}\}/g, q).replace(/\{\{A\}\}/g, a);
+function askerLabel() {
+  const s = slot();
+  if (role === "risk") return `${s.risk} as Risk Officer`;
+  if (role === "client") return `${s.client} as Prospective Client`;
+  if (role === "judge") return `External judge (${sec().judges.toLowerCase()})`;
+  return "Other student";
+}
+function renderPrompt(q, a) {
+  const s = slot(); const map = {
+    SECTION: sec().id, GROUP: s.group, TICKERS: s.tickers, EX: String(exNo()),
+    CTX: $("ctx").value.trim() || defaultCtx(s), ASKER: askerLabel(), ROLE: ROLES[role].label,
+    ROLE_BRIEF: ROLES[role].brief, Q: q, A: a,
+  };
+  return $("prompt-tpl").value.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in map ? map[k] : m));
 }
 
 async function callApi(prompt) {
   const headers = { "Content-Type": "application/json" };
-  const code = store.get(LS.code, "");
-  if (code) headers["X-Access-Code"] = code;
+  const code = store.get(LS.code, ""); if (code) headers["X-Access-Code"] = code;
   const res = await fetch(API_URL, { method: "POST", headers, body: JSON.stringify({ prompt }) });
-  let data = {};
-  try { data = await res.json(); } catch {}
+  let data = {}; try { data = await res.json(); } catch {}
   if (res.status === 401) {
     const entered = window.prompt("Enter the instructor access code for this evaluator:");
     if (entered === null) throw new Error("Access code required.");
-    store.set(LS.code, entered.trim());
-    return callApi(prompt);
+    store.set(LS.code, entered.trim()); return callApi(prompt);
   }
   if (!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
   return data;
 }
 
+// Accepts both label styles (Q_TOTAL / QUESTION_TOTAL, A_TOTAL / RESPONSE_TOTAL),
+// "NA" for an ungraded question, and brackets or "/10" around the number.
 function parseResult(text) {
-  const get = (label) => {
-    const m = text.match(new RegExp("^\\s*" + label + "\\s*:\\s*(.+)$", "mi"));
+  const get = (labels) => {
+    const m = text.match(new RegExp("^[ \\t]*(?:" + labels + ")[ \\t]*:[ \\t]*(.+)$", "mi"));
     return m ? m[1].trim().replace(/^\[+|\]+$/g, "").trim() : "";
   };
-  const num = (v) => { const m = (v || "").match(/-?\d+(?:\.\d+)?/); return m ? Math.min(10, Math.max(0, parseFloat(m[0]))) : NaN; };
+  const num = (v) => {
+    if (!v || /^n\/?a$/i.test(v)) return "";
+    const m = v.match(/-?\d+(?:\.\d+)?/); return m ? Math.min(10, Math.max(0, parseFloat(m[0]))) : "";
+  };
+  const na = (v) => (/^n\/?a$/i.test((v || "").trim()) ? "" : v);
   return {
-    q: num(get("Q_TOTAL")), a: num(get("A_TOTAL")),
-    qfb: get("QUESTION_FEEDBACK"), afb: get("RESPONSE_FEEDBACK"),
-    qup: get("QUESTION_UPGRADE"), qwhy: get("QUESTION_WHY"),
+    q: num(get("Q_TOTAL|QUESTION_TOTAL")), a: num(get("A_TOTAL|RESPONSE_TOTAL")),
+    qfb: na(get("QUESTION_FEEDBACK")), afb: get("RESPONSE_FEEDBACK"),
+    qup: na(get("QUESTION_UPGRADE")), qwhy: na(get("QUESTION_WHY")),
     aup: get("RESPONSE_UPGRADE"), awhy: get("RESPONSE_WHY"),
   };
 }
 
 async function doEval() {
   if (busy) return;
-  const grp = $("grp").value;
-  const ctx = $("ctx").value.trim() || "finance presentation";
-  const q = texts.q.trim(), a = texts.a.trim();
-  if (!q || !a) return;
+  const q = texts.q.trim(), a = texts.a.trim(); if (!q || !a) return;
   if (active.q) stopRec("q"); if (active.a) stopRec("a");
-
-  hideError();
-  busy = true;
+  hideError(); busy = true;
   const eb = $("evalbtn"); eb.disabled = true; eb.className = "evalbtn busy"; eb.textContent = "Evaluating…";
-  const t0 = performance.now();
-
+  const t0 = performance.now(); const s = slot();
   try {
-    const data = await callApi(renderPrompt(grp, ctx, q, a));
+    const data = await callApi(renderPrompt(q, a));
     const r = parseResult(data.text || "");
-    if (isNaN(r.q) || isNaN(r.a)) {
-      showError("The model replied, but scores could not be parsed. Enter them manually or re-evaluate.\n\n" + (data.text || "").slice(0, 600));
+    const graded = ROLES[role].graded;
+    if (r.a === "" || (graded && r.q === "")) {
+      showError("The model replied, but a score could not be parsed. Enter it manually or re-evaluate.\n\n" + (data.text || "").slice(0, 600));
     }
     pending = {
-      group: grp, ex: n, level, ctx, q, a,
-      sq: isNaN(r.q) ? "" : r.q, sa: isNaN(r.a) ? "" : r.a,
-      qfb: r.qfb, afb: r.afb, qup: r.qup, qwhy: r.qwhy, aup: r.aup, awhy: r.awhy,
+      section: sec().id, group: s.group, tickers: s.tickers, ex: exNo(), role, roleLabel: ROLES[role].label,
+      asker: role === "risk" ? s.risk : role === "client" ? s.client : "", ctx: $("ctx").value.trim(), q, a,
+      sq: graded ? r.q : "", sa: r.a, tot: "",
+      qfb: graded ? r.qfb : "", afb: r.afb, qup: graded ? r.qup : "", qwhy: graded ? r.qwhy : "", aup: r.aup, awhy: r.awhy,
       raw: data.text || "", model: data.model || "",
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      iso: new Date().toISOString(),
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), iso: new Date().toISOString(),
     };
     showResult(pending, Math.round(performance.now() - t0));
   } catch (err) {
-    showError(err.message || String(err));
-    eb.className = "evalbtn error"; eb.textContent = "Evaluation failed — try again";
+    showError(err.message || String(err)); eb.className = "evalbtn error"; eb.textContent = "Evaluation failed — try again";
   } finally {
-    busy = false;
-    setTimeout(checkReady, pending ? 0 : 1200);
-    if (pending) checkReady();
+    busy = false; if (pending) checkReady(); else setTimeout(checkReady, 1200);
   }
 }
 
 function showResult(r, ms) {
-  $("sc-q").value = r.sq === "" ? "" : r.sq.toFixed(2);
-  $("sc-a").value = r.sa === "" ? "" : r.sa.toFixed(2);
+  const graded = ROLES[r.role].graded;
+  const sq = $("sc-q"); sq.disabled = !graded; sq.value = graded && r.sq !== "" ? Number(r.sq).toFixed(2) : "";
+  $("sc-q-note").textContent = graded ? "" : "not graded (judge)";
+  $("sc-a").value = r.sa === "" ? "" : Number(r.sa).toFixed(2);
   calcCombined();
-  $("fb-q").textContent = r.qfb || "—";
+  $("fb-card-q").style.opacity = graded ? 1 : 0.45;
+  $("fb-q").textContent = graded ? (r.qfb || "—") : "Judge question — response only.";
   $("fb-a").textContent = r.afb || "—";
-  setUpgrade("q", r.qup, r.qwhy); setUpgrade("a", r.aup, r.awhy);
+  setUpgrade("q", graded ? r.qup : "", r.qwhy); setUpgrade("a", r.aup, r.awhy);
   $("raw").textContent = r.raw; $("raw").className = "raw";
   $("sp-meta").textContent = (r.model ? r.model + " · " : "") + (ms / 1000).toFixed(1) + "s";
   $("scorepanel").className = "scorepanel on";
   $("scorepanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 function setUpgrade(side, text, why) {
-  const box = $("up-" + side);
-  if (!text) { box.style.display = "none"; return; }
+  const box = $("up-" + side); if (!text) { box.style.display = "none"; return; }
   box.style.display = "block"; $("up-" + side + "-text").textContent = text; $("up-" + side + "-why").textContent = why || "";
 }
 function calcCombined() {
+  const graded = pending ? ROLES[pending.role].graded : true;
   const q = parseFloat($("sc-q").value), a = parseFloat($("sc-a").value);
+  if (!graded) { $("combined").innerHTML = (isNaN(a) ? "—" : a.toFixed(2)) + "<span> /10 · response</span>"; return; }
   $("combined").innerHTML = (isNaN(q) || isNaN(a) ? "—" : (q + a).toFixed(2)) + "<span> /20</span>";
 }
 function toggleRaw() { $("raw").classList.toggle("on"); }
@@ -615,35 +708,32 @@ function toggleRaw() { $("raw").classList.toggle("on"); }
    ===================================================================== */
 function saveAndNext() {
   if (!pending) return;
+  const graded = ROLES[pending.role].graded;
   const sq = parseFloat($("sc-q").value), sa = parseFloat($("sc-a").value);
-  if (isNaN(sq) || isNaN(sa)) { showError("Please enter both scores before saving."); return; }
-  pending.sq = Math.round(sq * 100) / 100; pending.sa = Math.round(sa * 100) / 100;
-  pending.tot = Math.round((pending.sq + pending.sa) * 100) / 100;
+  if (isNaN(sa) || (graded && isNaN(sq))) { showError("Please enter the score(s) before saving."); return; }
+  pending.sa = Math.round(sa * 100) / 100;
+  pending.sq = graded ? Math.round(sq * 100) / 100 : "";
+  pending.tot = graded ? Math.round((pending.sq + pending.sa) * 100) / 100 : "";
   commit(pending);
 }
-function skipNext() {
-  if (pending) { pending.sq = ""; pending.sa = ""; pending.tot = ""; commit(pending); } else reset();
-}
+function skipNext() { if (pending) { pending.sq = ""; pending.sa = ""; pending.tot = ""; commit(pending); } else reset(); }
 function commit(entry) {
   log.push(entry); store.set(LS.log, log);
-  n += 1; store.set(LS.n, n);
-  $("excnt").textContent = "Exchange #" + n;
-  renderLog(); reset();
+  renderLog(); renderSchedule(); setSlot(slotIdx, true); reset();
 }
 function reset() {
-  pending = null;
-  clearBox("q"); clearBox("a");
+  pending = null; clearBox("q"); clearBox("a");
   if (active.q) stopRec("q"); if (active.a) stopRec("a");
-  $("scorepanel").className = "scorepanel";
-  hideError(); checkReady();
+  $("scorepanel").className = "scorepanel"; $("sc-q").disabled = false;
+  hideError(); checkReady(); updateEx();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* =====================================================================
    Log
    ===================================================================== */
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmt = (v) => v === "" || v === undefined ? "—" : Number(v).toFixed(2);
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const fmt = (v) => v === "" || v === undefined || v === null ? "—" : Number(v).toFixed(2);
 const short = (s, k) => { s = String(s || ""); return s.length > k ? s.slice(0, k - 1) + "…" : s; };
 
 function renderLog() {
@@ -652,16 +742,16 @@ function renderLog() {
   $("logwrap").className = "logwrap on";
   $("logbody").innerHTML = log.slice().reverse().map((r, i) => {
     const idx = log.length - 1 - i;
+    const who = r.role === "judge" ? "Judge" : r.role === "other" ? "Other" : `${esc(r.asker)} · ${esc(r.roleLabel)}`;
     return `<tr>
-      <td><span class="gtag">${esc(r.group)}</span></td>
+      <td>${esc(r.section)}</td>
+      <td><span class="gtag" title="${esc(r.tickers)}">${esc(r.group)}</span></td>
       <td>#${r.ex}</td>
-      <td><span class="ltag">${esc(r.level)}</span></td>
+      <td><span class="rtag ${esc(r.role)}">${who}</span></td>
       <td class="cell" title="${esc(r.q)}">${esc(short(r.q, 60))}</td>
       <td class="num q">${fmt(r.sq)}</td>
       <td class="num a">${fmt(r.sa)}</td>
       <td class="num t">${fmt(r.tot)}</td>
-      <td class="cell" title="${esc(r.qfb)}">${esc(short(r.qfb, 50))}</td>
-      <td class="cell" title="${esc(r.afb)}">${esc(short(r.afb, 50))}</td>
       <td>${esc(r.time)}</td>
       <td><button class="delbtn" title="Remove this row" onclick="removeRow(${idx})">×</button></td>
     </tr>`;
@@ -669,11 +759,12 @@ function renderLog() {
 }
 function removeRow(idx) {
   if (!confirm("Remove this exchange from the log?")) return;
-  log.splice(idx, 1); store.set(LS.log, log); renderLog();
+  log.splice(idx, 1); store.set(LS.log, log); renderLog(); renderSchedule(); setSlot(slotIdx, true);
 }
 
 const COLUMNS = [
-  ["Group", "group"], ["Exchange", "ex"], ["Level", "level"], ["Context", "ctx"],
+  ["Section", "section"], ["Presenting group", "group"], ["Tickers", "tickers"], ["Exchange", "ex"],
+  ["Asked by (role)", "roleLabel"], ["Asking group", "asker"], ["Context", "ctx"],
   ["Question", "q"], ["Response", "a"],
   ["Q Score (/10)", "sq"], ["A Score (/10)", "sa"], ["Total (/20)", "tot"],
   ["Question Feedback", "qfb"], ["Question Upgrade", "qup"], ["Question Why", "qwhy"],
@@ -696,17 +787,15 @@ function downloadCsv() {
   const lines = [COLUMNS.map((c) => csvSafe(c[0])).join(",")];
   log.forEach((r) => lines.push(COLUMNS.map((c) => csvSafe(r[c[1]])).join(",")));
   const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "qa-evaluations-" + new Date().toISOString().slice(0, 10) + ".csv";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = COURSE.code.replace(/\s+/g, "") + "-qa-evaluations-" + new Date().toISOString().slice(0, 10) + ".csv";
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function clearLog() {
   if (!log.length) return;
-  if (!confirm("Clear all " + log.length + " logged exchanges and reset the exchange counter? Copy or download first if you need them.")) return;
-  log = []; store.set(LS.log, log); n = 1; store.set(LS.n, n);
-  $("excnt").textContent = "Exchange #1"; renderLog();
+  if (!confirm("Clear all " + log.length + " logged exchanges? Copy or download first if you need them.")) return;
+  log = []; store.set(LS.log, log); renderLog(); renderSchedule(); setSlot(slotIdx, true);
 }
 
 /* =====================================================================

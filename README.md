@@ -5,8 +5,10 @@ While one group presents, other students ask questions; the instructor captures 
 the presenters' response (by voice or typing), and the tool returns structured scores and feedback
 within seconds. Every exchange is logged and exportable to Excel.
 
-Built for FI 118 (Introduction to Finance) and FI 623 (Investments) at Bentley University.
-First classroom pilot: Spring 2026. Developed with Claude ("vibe coding") by Li-Ting Chiu.
+Built at Bentley University by Li-Ting Chiu with Claude ("vibe coding"). First classroom pilot:
+FI 118 (Introduction to Finance), Spring 2026. The current build is configured for the **FI 623
+Investments** final presentations (Fall 2026), where each group pitches a two-stock recommendation and
+is questioned first by external judges, then by two peer groups playing assigned roles.
 
 > **The AI is an advisor, not the grader.** Every score is shown to the instructor for review and
 > can be overridden before it is saved. Final grades are always set by the instructor.
@@ -17,36 +19,36 @@ First classroom pilot: Spring 2026. Developed with Claude ("vibe coding") by Li-
 
 | Step | Who | What happens |
 |------|-----|--------------|
-| 1 | Instructor | Picks the presenting group, the course level, and the presentation context (e.g. tickers in play) |
-| 2 | Audience student | Asks a question → instructor records or types it |
-| 3 | Presenting group | Responds → instructor records or types it |
-| 4 | Tool | Sends both to the model with a level-calibrated rubric; returns `Q /10`, `A /10`, one-sentence feedback on each, plus a **stronger version** of the question and a **model response** with an explanation of *why* it is better |
-| 5 | Instructor | Adjusts scores if needed → **Save to log** |
-| 6 | After class | **Copy for Excel** (tab-separated) or **Download CSV** |
+| 1 | Instructor | Picks the section and clicks the presenting group on the schedule strip. Tickers, the assigned **Risk Officer** group and **Prospective Client** group fill in automatically |
+| 2 | Instructor | Taps who is asking: *External judge*, *Risk Officer · Group n*, *Prospective Client · Group n*, or *Other* |
+| 3 | Questioner | Asks → instructor records or types the question |
+| 4 | Presenting group | Responds → instructor records or types the response |
+| 5 | Tool | Sends both, with the questioner's role brief, to the model. Returns `Q /10`, `A /10`, one-sentence feedback on each, plus a **stronger question in the same role** and a **model response**, each with a one-line *why* |
+| 6 | Instructor | Adjusts scores if needed → **Save to log**. Exchange numbers count per presenting group |
+| 7 | After class | **Copy for Excel** (tab-separated) or **Download CSV** — one row per exchange with section, group, tickers, role, asking group, texts, scores and feedback |
 
-### Rubric (same at every level)
+Judges' questions are **not graded** — the tool scores only the presenters' response to them.
 
-- **Part A — Question (/10):** A1 relevance to topic (/5), A2 depth & critical thinking (/5)
-- **Part B — Presenter response (/10):** B1 accuracy & financial knowledge (/3.5), B2 depth & elaboration (/3.5), B3 clarity & communication (/3)
+### Rubric
 
-Scores are returned to two decimal places so adjacent answers can be distinguished.
+- **Part A — Question (/10):** A1 relevance to *this* pitch & role fidelity (/5), A2 depth & critical thinking (/5)
+- **Part B — Presenter response (/10):** B1 accuracy & financial knowledge (/3.5), B2 depth & elaboration — numbers, trade-offs, defends the recommendation (/3.5), B3 clarity & communication (/3)
 
-### Three course levels
+Scores are returned to two decimal places so adjacent answers can be distinguished. The calibration is
+graduate-level (roughly 20 % stricter than a senior-undergraduate baseline).
 
-The rubric is identical; the *calibration* differs. The senior-undergraduate prompt is the baseline;
-the other two are defined relative to it.
+### Prompts
 
-| Level | Calibration | File |
-|-------|-------------|------|
-| Undergraduate — entry | Generous, ~30 % above baseline | [`prompts/undergrad-entry.md`](prompts/undergrad-entry.md) |
-| Undergraduate — senior | Baseline, strict but fair | [`prompts/undergrad-senior.md`](prompts/undergrad-senior.md) |
-| Graduate / MBA — expert | ~20 % below baseline; demands advanced reasoning | [`prompts/graduate-expert.md`](prompts/graduate-expert.md) |
+| File | Use |
+|------|-----|
+| [`prompts/fi623-graduate-roles.md`](prompts/fi623-graduate-roles.md) | **Current default.** Role-aware graduate prompt, the role briefs, and the encoded schedule |
+| [`prompts/graduate-expert.md`](prompts/graduate-expert.md) | Generic graduate prompt without roles |
+| [`prompts/undergrad-senior.md`](prompts/undergrad-senior.md) | Senior-undergraduate baseline (FI 118 pilot) |
+| [`prompts/undergrad-entry.md`](prompts/undergrad-entry.md) | Entry-level undergraduate, more generous |
+| [`prompts/slide-grading.md`](prompts/slide-grading.md) | Separate pre-class prompt for grading the slide decks themselves (100 points) |
 
-Instructors can edit the prompt template live in the UI ("Show prompt template"); edits are saved
-in the browser per level and can be reset to the default.
-
-A separate, pre-class prompt for grading the **slide decks** themselves (100-point rubric) is in
-[`prompts/slide-grading.md`](prompts/slide-grading.md).
+The instructor can edit the live prompt in the UI ("Show grading prompt"); edits are saved in the
+browser and can be reset to the default.
 
 ---
 
@@ -104,17 +106,29 @@ million input / output tokens); Claude Haiku 4.5 is roughly four times cheaper i
    (the legacy path `/evaluator` also works).
 
 ### 3. Customise for your class
-Open `public/index.html` and edit the `CONFIG` block at the top of the `<script>`:
+Open `public/index.html` and edit the `CONFIG` block at the top of the `<script>`. Everything
+class-specific lives there:
 
 ```js
-const GROUPS = [
-  "1. Group 7 — AAPL, CMI, AMD",
-  "2. Group 4 — XOM, JNJ, COST",
-  // ...
+const COURSE = { code: "FI 623", title: "Investments", term: "Fall 2026" };
+
+const SECTIONS = [
+  { id: "FI623-1", label: "FI623-1", unit: "Group", judges: "External judges",
+    when: "Tue Dec 1, 2026 · 11:00 AM–1:50 PM · 12-min pitch + 10-min Q&A",
+    slots: [
+      { time: "11:05–11:27 AM", group: "Group 1", tickers: "MSFT / AMZN", risk: "Group 3", client: "Group 7" },
+      // one line per presenting group, in presentation order
+    ] },
+  // a second section, or delete this entry for a single-section class
 ];
+
+const ROLES = { judge: {...}, risk: {...}, client: {...}, other: {...} };  // labels, hints, role briefs
+const DEFAULT_PROMPT = `...`;                                               // the grading prompt
 ```
 
-Level labels, notes, and default prompts are in the same block.
+Keep student names out of this file if the repository is public — group labels and tickers are enough.
+For a class without assigned questioner roles, leave only `judge` and `other` in `ROLES` (or rename
+`other` to "Student") and delete the `risk`/`client` columns from the slots.
 
 ### Run locally
 ```bash
@@ -127,27 +141,36 @@ netlify dev                 # http://localhost:8888
 
 ## Using it in class
 
-1. Open the site in **Chrome or Edge** (needed for voice input) on the projector laptop.
-2. Choose the presenting group and course level; type the context (tickers, topic).
-3. Press **Record** under *Audience question* while the student asks; press **Stop**. Repeat under
-   *Presenter response*. Or type. Edit the transcript if the mic misheard a ticker.
-4. **Evaluate this exchange.** Scores and feedback appear in 2–5 seconds.
-5. Read the "stronger question" / "model response" aloud if useful for the class.
-6. Adjust a score if you disagree, then **Save to log**. The exchange counter advances.
-7. After class: **Copy for Excel** or **Download CSV**. Then **Clear** before the next session.
+1. Open the site in **Chrome or Edge** (needed for voice input) on the classroom laptop. Allow the
+   microphone when asked.
+2. Pick the section (top right) and click the presenting group on the schedule strip. Check the
+   *Now presenting* card: tickers, Risk Officer group, Prospective Client group.
+3. Tap who is asking. Judges go first, so *External judge* is the default; switch to *Risk Officer*
+   or *Prospective Client* when the peer groups take over. The choice stays until you change it.
+4. Press **Record** under the question while it is asked; press **Stop**. Repeat under *Presenter
+   response*. Or type. Fix the transcript if the mic misheard a ticker.
+5. **Evaluate this exchange.** Scores and feedback appear in a few seconds. For a judge's question
+   only the response is scored.
+6. Read the "stronger question in this role" / "model response" aloud if useful.
+7. Adjust a score if you disagree, then **Save to log**. The per-group exchange counter advances and
+   the group's tile gets a ✓.
+8. Use **Next ›** (or click the next tile) when the next group starts.
+9. After the session: **Copy for Excel** or **Download CSV**. The log survives a page refresh, so
+   you can export after the evening section too. **Clear** when both sections are exported.
 
 Tips: the `×` on a log row removes a mistaken entry; **Skip** logs the exchange with blank scores;
-**Next** discards without logging.
+**Discard** clears both boxes without logging. Editing the *Context* line for a group (e.g. adding the
+stated thesis) is remembered for that group.
 
 ---
 
 ## Repository layout
 
 ```
-public/index.html              the whole app (UI + logic + default prompts)
+public/index.html              the whole app (UI + logic + schedule/role config + default prompt)
 netlify/functions/evaluate.js  serverless proxy; holds the API key
 netlify.toml                   Netlify build/redirect config
-prompts/                       the four prompts as standalone Markdown
+prompts/                       all prompts as standalone Markdown (FI 623 role-aware prompt first)
 docs/PRD.md                    original product requirements document
 legacy/claude-ai-widget.html   first prototype; runs only inside Claude.ai's widget sandbox
 .env.example                   environment variables for local dev
