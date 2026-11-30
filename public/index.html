@@ -511,7 +511,7 @@ function setSlot(i, initial) {
   sec().slots.forEach((_, j) => $("slot-" + j).classList.toggle("active", j === i));
   const s = slot();
   $("now-big").innerHTML = `${esc(s.group)} <em>${esc(s.tickers)}</em>`;
-  $("now-sub").textContent = `${s.time} · Risk Officer: ${s.risk} · Prospective Client: ${s.client}`;
+  $("now-sub").textContent = "";
   // Context: schedule-derived default, unless the instructor edited it for this group
   const edited = store.get(LS.ctxEdit + sec().id + ":" + s.group, null);
   $("ctx").value = edited !== null ? edited : defaultCtx(s);

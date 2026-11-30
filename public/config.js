@@ -36,11 +36,6 @@ const SECTIONS = [
 // Who is asking. The brief is sent to the model so it can judge whether the
 // question stays in role. Edit the briefs to match your assignment sheet.
 const ROLES = {
-  judge: {
-    label: "External judge", graded: false,
-    hint: "Judges question as a competing active fund manager, a skeptical investor, or a valuation analyst. Their question is not graded — only the presenters' response is scored.",
-    brief: "An external industry or alumni judge, questioning as a competing active fund manager (why your two names over mine, what is your edge), a skeptical investor (what is priced in, why now, what if you are wrong), or a valuation analyst (multiples, DCF assumptions, margins, growth, what the price implies). Do NOT grade the question. Score only the presenters' response, judged against the specific challenge the judge posed.",
-  },
   risk: {
     label: "Risk Officer", graded: true,
     hint: "Should probe downside: volatility, drawdown, correlation between the two names, concentration, valuation risk, leverage, scenario/stress, what breaks the thesis.",
@@ -50,6 +45,11 @@ const ROLES = {
     label: "Prospective Client", graded: true,
     hint: "Should probe suitability and value: thesis in plain terms, expected return vs. risk, horizon, fit in a portfolio, costs, what would change the recommendation.",
     brief: "A prospective client deciding whether to act on this recommendation. A strong Prospective Client question tests whether it is right for them: the thesis in plain language, expected return relative to the risk taken, time horizon, how the two names fit in a diversified portfolio, costs and taxes, what the group would do if prices moved sharply against them, and what would make them change the recommendation.",
+  },
+  judge: {
+    label: "External judge", graded: false,
+    hint: "Judges question as a competing active fund manager, a skeptical investor, or a valuation analyst.",
+    brief: "An external industry or alumni judge, questioning as a competing active fund manager (why your two names over mine, what is your edge), a skeptical investor (what is priced in, why now, what if you are wrong), or a valuation analyst (multiples, DCF assumptions, margins, growth, what the price implies). Do NOT grade the question. Score only the presenters' response, judged against the specific challenge the judge posed.",
   },
   other: {
     label: "Other", graded: true,
