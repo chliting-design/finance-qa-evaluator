@@ -486,7 +486,6 @@ function init() {
 function setSection(i, initial) {
   secIdx = i; store.set(LS.section, sec().id);
   SECTIONS.forEach((s) => $("sec-" + s.id).classList.toggle("active", s.id === sec().id));
-  $("subtitle").textContent = "";
   const saved = store.get(LS.group + sec().id, 0);
   slotIdx = Math.min(Math.max(0, saved), sec().slots.length - 1);
   incoming = []; lastTs = 0; renderTray();
