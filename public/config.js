@@ -48,7 +48,7 @@ const ROLES = {
   },
   judge: {
     label: "External judge", graded: false,
-    hint: "",
+    hint: "Judges question as a competing active fund manager, a skeptical investor, or a valuation analyst.",
     brief: "An external industry or alumni judge, questioning as a competing active fund manager (why your two names over mine, what is your edge), a skeptical investor (what is priced in, why now, what if you are wrong), or a valuation analyst (multiples, DCF assumptions, margins, growth, what the price implies). Do NOT grade the question. Score only the presenters' response, judged against the specific challenge the judge posed.",
   },
   other: {
