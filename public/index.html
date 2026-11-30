@@ -500,7 +500,7 @@ function renderSchedule() {
     const b = document.createElement("button"); b.className = "slot"; b.id = "slot-" + i;
     const done = log.some((r) => r.section === sec().id && r.group === s.group);
     if (done) b.classList.add("done");
-    b.innerHTML = `<div class="t">${esc(s.time)}</div><div class="g">${esc(s.group)}</div><div class="k">${esc(s.tickers)}</div>`;
+    b.innerHTML = `<div class="g">${esc(s.group)}</div><div class="k">${esc(s.tickers)}</div>`;
     b.onclick = () => { setSlot(i); reset(); };
     el.appendChild(b);
   });
