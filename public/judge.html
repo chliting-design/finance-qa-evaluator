@@ -185,7 +185,8 @@ async function loadSuggestions(fresh) {
     const d = await api(SUGGEST_URL, { method: "POST", body: JSON.stringify({ section: sec().id, group: s.group, tickers: s.tickers, personas: JUDGE_PERSONAS, fresh: !!fresh }) });
     if (loadingFor !== key) return; // user moved on
     suggestions = d.questions; renderSuggestions();
-    $("regen").style.display = ""; $("sug-meta").textContent = (d.cached ? "cached · " : "") + (d.model || "");
+    $("regen").style.display = "";
+    $("sug-meta").textContent = (d.deck ? "based on their deck (" + (d.deck.pages || "?") + " pp) · " : "tickers only · ") + (d.cached ? "cached · " : "") + (d.model || "");
   } catch (err) {
     if (loadingFor !== key) return;
     $("suggestions").innerHTML = `<div class="empty">Suggestions unavailable: ${esc(err.message)}</div><button class="gen" onclick="loadSuggestions(false)">Try again</button>`;

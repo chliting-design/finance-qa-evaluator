@@ -69,8 +69,9 @@ browser and can be reset to the default.
 └───────────────────────────┘
 ```
 
-- **Two static pages plus three small serverless functions.** No framework, no database server;
-  the only persistent state is Netlify's built-in key-value store (Blobs), used for the judge panel.
+- **Two static pages plus four small serverless functions.** No framework, no database server;
+  the only persistent state is Netlify's built-in key-value store (Blobs), used for the judge panel
+  and the uploaded slide text.
 - **The API key never reaches the browser.** It lives in a Netlify environment variable and is read
   only by the functions.
 - **Two access codes.** `ACCESS_CODE` protects the instructor page; `JUDGE_CODE` protects the judge
@@ -93,13 +94,35 @@ instructor; the page is not linked from the projector view and is marked `noinde
   it into the Question box with the role already set to *External judge*, so the instructor only has
   to capture the response.
 
-Judges' questions are never scored. Suggestions are thematic (valuation, risk, portfolio construction,
-what breaks the thesis) rather than news-driven, because the model has no live market data.
+Judges' questions are never scored. Without a deck, suggestions are thematic (valuation, risk,
+portfolio construction, what breaks the thesis) rather than news-driven, because the model has no live
+market data. With a deck uploaded (next section) they target the group's actual claims.
+
+### Slide decks
+
+The instructor can upload each group's deck — PDF or PowerPoint (.pptx) — from the *Slide decks*
+panel on the instructor page, before or during the session. The text is extracted **in the browser**
+(bundled copies of pdf.js and JSZip in `public/vendor/`; nothing is sent to a third-party converter)
+and stored with the site; the file itself never leaves the laptop. From then on, for that group:
+
+- judge suggestions are regenerated against the deck — at least four of the six questions name a
+  specific slide claim, number, assumption or omission;
+- every evaluation includes the deck text, and the rubric tells the model that a question targeting a
+  specific slide claim scores higher on A1, a response consistent with the group's own figures scores
+  higher on B1/B2, and a response that contradicts the deck scores lower on B1.
+
+Decks are capped at 24,000 characters of text (about 25 dense slides); longer decks are truncated from
+the end. Image-only decks yield little text and are refused with a hint to export as a PDF with
+selectable text. Adding a deck costs roughly one extra cent per evaluation at Opus 5.5 rates.
 
 ### Privacy notes for institutional review
 
-- Only the question text, the response text, the group label, and the context string are sent to
-  the model provider. No student names are collected by the tool.
+- Only the question text, the response text, the group label, the context string and — if the
+  instructor uploaded one — the text of the group's slide deck are sent to the model provider. The
+  tool itself collects no student names, but title slides often carry them; strip them from decks
+  before uploading if that matters for your institution's review.
+- Uploaded deck text is stored in the site's Netlify Blobs store under the instructor's account and
+  can be removed from the *Slide decks* panel at any time.
 - Voice transcription happens in the browser via the Web Speech API (Chrome/Edge); audio is handled
   by the browser's speech service, not by this application.
 - Netlify function logs record request metadata; the prompt body is not logged by this code.
@@ -173,7 +196,8 @@ netlify dev                 # http://localhost:8888
    microphone when asked.
 2. Pick the section (top right) and click the presenting group on the schedule strip. Check the
    *Now presenting* card: tickers, Risk Officer group, Prospective Client group. Before the session,
-   send the judges the panel link (bottom of the page, *copy link*) and the judge code.
+   send the judges the panel link (bottom of the page, *copy link*) and the judge code, and upload
+   each group's deck in the *Slide decks* panel (the card shows "Deck on file" when one is loaded).
 3. Tap who is asking. Judges go first, so *External judge* is the default; switch to *Risk Officer*
    or *Prospective Client* when the peer groups take over. The choice stays until you change it.
    When a judge taps **Ask this** on their phone, the question appears in the *Incoming from judges*
@@ -204,6 +228,8 @@ public/config.js               course, sections, schedule, roles, judge personas
 netlify/functions/evaluate.js  scores an exchange via OpenRouter; holds the API key
 netlify/functions/suggest.mjs  generates and caches judge questions per group
 netlify/functions/relay.mjs    "now presenting" + judge question queue (Netlify Blobs)
+netlify/functions/slides.mjs   stores extracted slide-deck text per group (Netlify Blobs)
+public/vendor/                 pdf.js and JSZip, used in the browser to extract deck text
 netlify/functions/_shared.mjs  auth, storage and model helpers for the two above
 netlify.toml                   Netlify build/redirect config
 prompts/                       all prompts as standalone Markdown (FI 623 role-aware prompt first)
@@ -214,8 +240,6 @@ legacy/claude-ai-widget.html   first prototype; runs only inside Claude.ai's wid
 
 ## Roadmap
 
-- Instructor uploads the group's slides so the judge grades relevance against actual content and
-  suggested judge questions reference the actual thesis
 - Per-criterion sub-scores (A1/A2/B1/B2/B3) with cited evidence
 - Instructor-uploaded rubric instead of the fixed one
 - Server-side session storage so a log can be reopened from another device

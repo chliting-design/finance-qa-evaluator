@@ -11,13 +11,23 @@
 
 import { json, auth, store, readJson, safeId, callModel } from "./_shared.mjs";
 
-function buildPrompt({ section, group, tickers, ctx, personas }) {
+function buildPrompt({ section, group, tickers, ctx, personas, deck }) {
   const personaBlock = personas.map((p, i) => `${i + 1}. ${p.id} — ${p.label}: ${p.brief}`).join("\n");
   const labels = personas.map((p) => `${p.id}_1:[question]\n${p.id}_2:[question]`).join("\n");
+  const deckBlock = deck
+    ? `The group's slide deck (text extracted from "${deck.filename}", ${deck.pages || "?"} pages${deck.truncated ? ", truncated" : ""}):
+<<<DECK
+${deck.text}
+DECK>>>
+
+Base at least four of the six questions on SPECIFIC claims, numbers, assumptions or omissions in this deck — name the slide or quote the claim briefly so the judge can point to it. The remaining questions may test what the deck leaves out.`
+    : `No slide deck is available for this group; base the questions on the two companies and on what a strong two-stock pitch must defend.`;
   return `You are helping external judges at a graduate Investments course (FI 623) prepare questions for a student stock-pitch presentation.
 
 Section: ${section} | Presenting: ${group} | Two-stock pitch: ${tickers}
 Context from the instructor: ${ctx || "none"}
+
+${deckBlock}
 
 Write TWO sharp, specific questions for EACH of the following judge personas. Each question must be answerable by a graduate student who has done the work, must refer to these two companies specifically (sector dynamics, business model, balance sheet, how the two names interact in a portfolio), and must NOT depend on knowing this week's price or news. One sentence each, no preamble, no numbering inside the question text.
 
@@ -60,14 +70,19 @@ export default async (req) => {
     if (cached && cached.questions && cached.questions.length) return json(200, { ...cached, cached: true });
   }
 
+  const deck = await db.get(`slides/${safeId(section)}/${safeId(group)}`, { type: "json" });
+
   let result;
-  try { result = await callModel(buildPrompt({ section, group, tickers, ctx, personas })); }
+  try { result = await callModel(buildPrompt({ section, group, tickers, ctx, personas, deck }), { maxTokens: 1100 }); }
   catch (err) { return json(err.status || 502, { error: err.message }); }
 
   const questions = parse(result.text, personas);
   if (!questions.length) return json(502, { error: "Could not parse the model's suggestions.", raw: result.text.slice(0, 800) });
 
-  const payload = { questions, model: result.model, generatedAt: new Date().toISOString(), section, group, tickers };
+  const payload = {
+    questions, model: result.model, generatedAt: new Date().toISOString(), section, group, tickers,
+    deck: deck ? { filename: deck.filename, pages: deck.pages, uploadedAt: deck.uploadedAt } : null,
+  };
   await db.setJSON(key, payload);
   return json(200, { ...payload, cached: false });
 };

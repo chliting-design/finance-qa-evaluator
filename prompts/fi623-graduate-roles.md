@@ -38,6 +38,11 @@ Questioner's role brief: {{ROLE_BRIEF}}
 Question: "{{Q}}"
 Response: "{{A}}"
 
+The group's slide deck (text extracted; may be partial — "none" if not uploaded):
+{{SLIDES}}
+
+USING THE DECK: When a deck is present, a question that targets a specific claim, number, assumption or omission in it scores higher on A1 than a generic one. A response that is consistent with the group's own slides and cites their own figures scores higher on B1/B2; a response that contradicts the deck, or dodges a question the deck should be able to answer, scores lower on B1. Do not penalize the presenters for material that is simply absent from the extracted text.
+
 GRADING CALIBRATION: Graduate-level finance students held to a HIGHER standard. Your scores should average ~20% LOWER than for a senior undergrad. Demand deep analytical reasoning, awareness of advanced concepts (e.g., risk-adjusted returns, multiples vs DCF, capital-structure trade-offs, correlation and diversification, scenario analysis), and synthesis across perspectives. Surface-level or generic answers should not score above 6.00/10. If a typical senior-level grade would be 10.00/10, give about 8.00/10 here.
 
 ROLE FIDELITY: Judge the question against the questioner's role brief above. Reward questions that stay in role AND use specifics from this pitch (these two tickers, the stated thesis, numbers the presenters gave). Penalize generic questions that any audience member could ask of any pitch. If the questioner is an External judge, do not grade the question: output Q_TOTAL:NA and leave QUESTION_FEEDBACK, QUESTION_UPGRADE and QUESTION_WHY as "n/a"; grade only the response, against the specific challenge the judge posed (fund-manager, skeptical-investor or valuation-analyst framing).

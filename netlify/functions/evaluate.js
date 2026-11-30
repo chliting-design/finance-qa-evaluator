@@ -18,7 +18,7 @@ const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 // Any OpenRouter model id works here; override with the MODEL env var.
 // Cheaper alternative with the same prompts: "anthropic/claude-haiku-4.5".
 const DEFAULT_MODEL = "anthropic/claude-opus-5.5";
-const MAX_PROMPT_CHARS = 20000;
+const MAX_PROMPT_CHARS = 80000; // room for an extracted slide deck
 
 const json = (statusCode, body) => ({
   statusCode,

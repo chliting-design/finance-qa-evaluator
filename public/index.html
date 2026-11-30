@@ -81,6 +81,28 @@ input,select,textarea{font-family:inherit}
 .inq .use{background:linear-gradient(135deg,#6c63ff,#9d8fff);color:#fff;border:none;border-radius:7px;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap}
 .inq .dis{background:none;border:none;color:var(--faint);font-size:16px;line-height:1}
 .inq .dis:hover{color:var(--rec)}
+/* ---------- Slide decks ---------- */
+.deckline{grid-column:1 / -1;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.deckline .ok{color:var(--a);font-weight:600}
+.deckline .none{color:var(--t)}
+.deckline button{background:none;border:none;color:var(--q-soft);font-size:11px;text-decoration:underline;padding:0}
+.deckbox{background:var(--panel2);border:1px dashed var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.deckbox-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
+.deckbox-hdr button.toggle{background:none;border:none;color:var(--muted);font-size:12px;font-weight:600;padding:2px 0}
+.deckbox-hdr button.toggle:hover{color:var(--text)}
+.deckbox-hdr button.toggle span{font-weight:500;color:var(--faint)}
+.deckbox-body{display:none;padding:0 12px 12px}
+.deckbox.open .deckbox-body{display:block}
+.deckhelp{font-size:11.5px;color:var(--muted);margin-bottom:8px;line-height:1.5}
+.deckrow{display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--border);font-size:12px}
+.deckrow:first-child{border-top:none}
+@media(max-width:560px){.deckrow{grid-template-columns:1fr;gap:4px}}
+.deckrow .g{font-weight:700;color:var(--text)} .deckrow .g small{font-weight:500;color:var(--muted);font-family:var(--mono)}
+.deckrow .st{color:var(--muted)} .deckrow .st.ok{color:var(--a)} .deckrow .st.warn{color:var(--t)} .deckrow .st.busy{color:var(--q-soft)}
+.deckrow .acts{display:flex;gap:6px}
+.deckrow .acts button{font-size:11px;font-weight:600;padding:4px 9px;border-radius:6px;border:1px solid var(--border);background:var(--input);color:var(--muted)}
+.deckrow .acts button:hover{color:var(--text);border-color:var(--q)}
+.deckrow .acts button.rm:hover{border-color:var(--rec);color:var(--rec)}
 .judgelink{font-size:11px;color:var(--faint);text-align:center;margin-top:6px}
 .judgelink code{font-family:var(--mono);color:var(--muted)}
 .judgelink button{background:none;border:none;color:var(--q-soft);font-size:11px;text-decoration:underline;margin-left:4px}
@@ -225,6 +247,18 @@ tr:hover td{background:var(--panel)}
       <span class="excnt" id="excnt">Exchange #1</span>
       <button onclick="stepGroup(1)" title="Next group">Next ›</button>
     </div>
+    <div class="deckline" id="deckline"></div>
+  </div>
+
+  <div class="deckbox" id="deckbox">
+    <div class="deckbox-hdr">
+      <button class="toggle" onclick="toggleDecks()" id="deck-toggle">Slide decks ▾ <span id="deck-summary"></span></button>
+    </div>
+    <div class="deckbox-body">
+      <p class="deckhelp">Upload each group's deck (PDF or PowerPoint). Only the text is extracted, in this browser, and stored with the site; the judges' suggested questions and every evaluation for that group then use it. Decks with selectable text work best; image-only slides yield little.</p>
+      <div id="decklist"></div>
+      <input type="file" id="deckfile" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" style="display:none" onchange="onDeckFile(event)">
+    </div>
   </div>
 
   <div class="askrow" id="askrow"><span class="lbl">Asked by</span></div>
@@ -243,7 +277,7 @@ tr:hover td{background:var(--panel)}
     <div class="promptbox-body">
       <textarea id="prompt-tpl" oninput="savePrompt()" spellcheck="false"></textarea>
       <div class="promptbox-actions">
-        <span class="hint">Placeholders filled at send time: {{SECTION}} {{GROUP}} {{TICKERS}} {{EX}} {{CTX}} {{ASKER}} {{ROLE}} {{ROLE_BRIEF}} {{Q}} {{A}}. Edits are saved in this browser.</span>
+        <span class="hint">Placeholders filled at send time: {{SECTION}} {{GROUP}} {{TICKERS}} {{EX}} {{CTX}} {{ASKER}} {{ROLE}} {{ROLE_BRIEF}} {{SLIDES}} {{Q}} {{A}}. Edits are saved in this browser.</span>
         <button class="smallbtn" onclick="resetPrompt()">Reset to default</button>
       </div>
     </div>
@@ -379,6 +413,11 @@ Questioner's role brief: {{ROLE_BRIEF}}
 Question: "{{Q}}"
 Response: "{{A}}"
 
+The group's slide deck (text extracted; may be partial — "none" if not uploaded):
+{{SLIDES}}
+
+USING THE DECK: When a deck is present, a question that targets a specific claim, number, assumption or omission in it scores higher on A1 than a generic one. A response that is consistent with the group's own slides and cites their own figures scores higher on B1/B2; a response that contradicts the deck, or dodges a question the deck should be able to answer, scores lower on B1. Do not penalize the presenters for material that is simply absent from the extracted text.
+
 GRADING CALIBRATION: Graduate-level finance students held to a HIGHER standard. Your scores should average ~20% LOWER than for a senior undergrad. Demand deep analytical reasoning, awareness of advanced concepts (e.g., risk-adjusted returns, multiples vs DCF, capital-structure trade-offs, correlation and diversification, scenario analysis), and synthesis across perspectives. Surface-level or generic answers should not score above 6.00/10. If a typical senior-level grade would be 10.00/10, give about 8.00/10 here.
 
 ROLE FIDELITY: Judge the question against the questioner's role brief above. Reward questions that stay in role AND use specifics from this pitch (these two tickers, the stated thesis, numbers the presenters gave). Penalize generic questions that any audience member could ask of any pitch. If the questioner is an External judge, do not grade the question: output Q_TOTAL:NA and leave QUESTION_FEEDBACK, QUESTION_UPGRADE and QUESTION_WHY as "n/a"; grade only the response, against the specific challenge the judge posed (fund-manager, skeptical-investor or valuation-analyst framing).
@@ -450,6 +489,7 @@ function setSection(i, initial) {
   const saved = store.get(LS.group + sec().id, 0);
   slotIdx = Math.min(Math.max(0, saved), sec().slots.length - 1);
   incoming = []; lastTs = 0; renderTray();
+  decks = {}; renderDecks(); loadDeckIndex();
   renderSchedule(); setSlot(slotIdx, true);
   if (!initial) reset();
 }
@@ -477,6 +517,7 @@ function setSlot(i, initial) {
   $("ctx").value = edited !== null ? edited : defaultCtx(s);
   renderRoles(); updateEx();
   publishNow(); updateJudgeLink();
+  renderDeckLine(); prefetchDeckText();
 }
 function defaultCtx(s) { return `${COURSE.code} ${COURSE.title} two-stock pitch: ${s.tickers}`; }
 
@@ -499,6 +540,138 @@ function persist() {
   const s = slot(); const v = $("ctx").value;
   if (v === defaultCtx(s)) store.del(LS.ctxEdit + sec().id + ":" + s.group);
   else store.set(LS.ctxEdit + sec().id + ":" + s.group, v);
+}
+
+/* =====================================================================
+   Slide decks — extracted in the browser, stored via slides.mjs
+   ===================================================================== */
+const SLIDES_URL = "/.netlify/functions/slides";
+let decks = {};            // meta per group for the current section
+const deckText = {};       // "<section>|<group>" → extracted text
+let pendingDeckGroup = null;
+
+function deckKey(g) { return sec().id + "|" + g; }
+async function loadDeckIndex() {
+  const id = sec().id;
+  try {
+    const res = await fetch(SLIDES_URL + "?section=" + encodeURIComponent(id), { headers: relayHeaders() });
+    if (!res.ok) return;
+    const d = await res.json();
+    if (sec().id !== id) return;
+    decks = d.decks || {}; renderDecks(); renderDeckLine(); prefetchDeckText();
+  } catch {}
+}
+async function prefetchDeckText() {
+  const g = slot().group, k = deckKey(g);
+  if (!decks[g] || deckText[k]) return;
+  try {
+    const res = await fetch(SLIDES_URL + "?section=" + encodeURIComponent(sec().id) + "&group=" + encodeURIComponent(g), { headers: relayHeaders() });
+    if (!res.ok) return;
+    const d = await res.json();
+    if (d.deck && d.deck.text) deckText[k] = d.deck.text;
+  } catch {}
+}
+function slidesForPrompt() {
+  const g = slot().group, t = deckText[deckKey(g)];
+  if (!t) return decks[g] ? "(deck uploaded but its text is still loading — re-evaluate in a moment if you want it used)" : "none";
+  const m = decks[g] || {};
+  return `[${m.filename || "deck"}${m.pages ? ", " + m.pages + " pages" : ""}${m.truncated ? ", truncated" : ""}]\n` + t;
+}
+function toggleDecks() {
+  const open = $("deckbox").classList.toggle("open");
+  $("deck-toggle").firstChild.textContent = open ? "Slide decks ▴ " : "Slide decks ▾ ";
+}
+function renderDecks() {
+  const n = sec().slots.filter((s) => decks[s.group]).length;
+  $("deck-summary").textContent = `(${n} of ${sec().slots.length} uploaded)`;
+  $("decklist").innerHTML = sec().slots.map((s) => {
+    const m = decks[s.group];
+    const st = m
+      ? `<span class="st ${m.chars < 1500 ? "warn" : "ok"}" id="dst-${esc(s.group)}">✓ ${esc(m.filename)} · ${m.pages || "?"} pages · ${(m.chars / 1000).toFixed(1)}k chars${m.chars < 1500 ? " — very little text; image-only deck?" : ""}</span>`
+      : `<span class="st" id="dst-${esc(s.group)}">no deck</span>`;
+    return `<div class="deckrow">
+      <div class="g">${esc(s.group)} <small>${esc(s.tickers)}</small></div>
+      ${st}
+      <div class="acts">
+        <button onclick="pickDeck('${esc(s.group)}')">${m ? "Replace" : "Upload"}</button>
+        ${m ? `<button class="rm" onclick="removeDeck('${esc(s.group)}')">Remove</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+function renderDeckLine() {
+  const g = slot().group, m = decks[g], el = $("deckline");
+  el.innerHTML = m
+    ? `<span class="ok">Deck on file:</span> ${esc(m.filename)} · ${m.pages || "?"} pages — used for judge questions and grading <button onclick="pickDeck('${esc(g)}')">replace</button>`
+    : `<span class="none">No deck for ${esc(g)}</span> — judge questions and grading will use tickers only <button onclick="pickDeck('${esc(g)}')">upload PDF / PPTX</button>`;
+}
+function pickDeck(group) { pendingDeckGroup = group; const f = $("deckfile"); f.value = ""; f.click(); }
+
+async function onDeckFile(ev) {
+  const file = ev.target.files && ev.target.files[0]; const group = pendingDeckGroup;
+  if (!file || !group) return;
+  const st = $("dst-" + group);
+  const setSt = (txt, cls) => { if (st) { st.textContent = txt; st.className = "st " + (cls || ""); } };
+  if (!$("deckbox").classList.contains("open")) toggleDecks();
+  setSt("Extracting text from " + file.name + "…", "busy");
+  try {
+    const { text, pages } = await extractDeck(file);
+    if (text.trim().length < 40) throw new Error("Only " + text.trim().length + " characters of text were found. If the slides are images, export the deck as a PDF with selectable text (or paste the key numbers into the Context line).");
+    setSt("Saving…", "busy");
+    const res = await fetch(SLIDES_URL, { method: "POST", headers: relayHeaders(), body: JSON.stringify({ section: sec().id, group, filename: file.name, pages, text }) });
+    const d = await res.json().catch(() => ({}));
+    if (res.status === 401) throw new Error("Instructor access code required — run one evaluation first so the page learns your code, then upload again.");
+    if (!res.ok) throw new Error(d.error || ("Upload failed (" + res.status + ")"));
+    decks[group] = d.meta; deckText[deckKey(group)] = text.slice(0, 24000);
+    renderDecks(); renderDeckLine();
+    flash(`Deck for ${group} saved (${pages} pages, ${(d.meta.chars / 1000).toFixed(1)}k characters). Judge questions for this group will regenerate with it.`);
+  } catch (err) {
+    setSt("✗ " + err.message, "warn"); showError("Deck for " + group + ": " + err.message);
+  } finally { pendingDeckGroup = null; }
+}
+async function removeDeck(group) {
+  if (!confirm("Remove the deck for " + group + "?")) return;
+  try {
+    const res = await fetch(SLIDES_URL + "?section=" + encodeURIComponent(sec().id) + "&group=" + encodeURIComponent(group), { method: "DELETE", headers: relayHeaders() });
+    if (!res.ok) throw new Error("Remove failed (" + res.status + ")");
+    delete decks[group]; delete deckText[deckKey(group)]; renderDecks(); renderDeckLine();
+  } catch (err) { showError(err.message); }
+}
+
+// --- extraction (runs entirely in this browser) ---
+async function extractDeck(file) {
+  const name = file.name.toLowerCase(), buf = await file.arrayBuffer();
+  if (name.endsWith(".pdf") || file.type === "application/pdf") return extractPdf(buf);
+  if (name.endsWith(".pptx")) return extractPptx(buf);
+  throw new Error("Please upload a .pdf or .pptx file.");
+}
+let pdfjsLib = null;
+async function extractPdf(buf) {
+  if (!pdfjsLib) { pdfjsLib = await import("./vendor/pdf.min.mjs"); pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.mjs"; }
+  const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+  const parts = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i); const tc = await page.getTextContent();
+    let line = "", out = [];
+    tc.items.forEach((it) => { if (!("str" in it)) return; line += it.str; if (it.hasEOL) { out.push(line.trim()); line = ""; } else line += " "; });
+    if (line.trim()) out.push(line.trim());
+    parts.push(`--- Slide ${i} ---\n` + out.filter(Boolean).join("\n"));
+  }
+  return { text: parts.join("\n\n"), pages: doc.numPages };
+}
+function loadScript(src) { return new Promise((ok, bad) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => bad(new Error("Could not load " + src)); document.head.appendChild(s); }); }
+async function extractPptx(buf) {
+  if (!window.JSZip) await loadScript("vendor/jszip.min.js");
+  const zip = await JSZip.loadAsync(buf);
+  const files = Object.keys(zip.files).map((f) => f.match(/^ppt\/slides\/slide(\d+)\.xml$/)).filter(Boolean).sort((a, b) => Number(a[1]) - Number(b[1]));
+  if (!files.length) throw new Error("No slides found in this PowerPoint file.");
+  const parser = new DOMParser(), parts = [];
+  for (const m of files) {
+    const xml = await zip.file(m[0]).async("string"); const doc = parser.parseFromString(xml, "application/xml");
+    const paras = Array.from(doc.getElementsByTagName("a:p")).map((p) => Array.from(p.getElementsByTagName("a:t")).map((t) => t.textContent).join("").trim()).filter(Boolean);
+    parts.push(`--- Slide ${m[1]} ---\n` + paras.join("\n"));
+  }
+  return { text: parts.join("\n\n"), pages: files.length };
 }
 
 /* ---------- Prompt template ---------- */
@@ -579,7 +752,7 @@ function renderPrompt(q, a) {
   const s = slot(); const map = {
     SECTION: sec().id, GROUP: s.group, TICKERS: s.tickers, EX: String(exNo()),
     CTX: $("ctx").value.trim() || defaultCtx(s), ASKER: askerLabel(), ROLE: ROLES[role].label,
-    ROLE_BRIEF: ROLES[role].brief, Q: q, A: a,
+    ROLE_BRIEF: ROLES[role].brief, SLIDES: slidesForPrompt(), Q: q, A: a,
   };
   return $("prompt-tpl").value.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in map ? map[k] : m));
 }
