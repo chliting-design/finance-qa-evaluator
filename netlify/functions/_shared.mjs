@@ -1,6 +1,11 @@
-// Shared helpers for the judge-panel functions (suggest.mjs, relay.mjs).
+// Shared helpers for all functions (evaluate, suggest, relay, slides).
 // Not a function itself (leading underscore = ignored by Netlify).
 import { getStore } from "@netlify/blobs";
+
+export const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+// Any OpenRouter model id works; override with the MODEL env var.
+// Cheaper alternative with the same prompts: "anthropic/claude-haiku-4.5".
+export const DEFAULT_MODEL = "anthropic/claude-opus-5.5";
 
 export const json = (status, body) =>
   new Response(JSON.stringify(body), {
@@ -48,28 +53,83 @@ export async function readJson(req) {
 
 export const safeId = (s) => String(s || "").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 64);
 
-export async function callModel(prompt, { maxTokens = 900, temperature = 0.7 } = {}) {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) throw Object.assign(new Error("OPENROUTER_API_KEY is not configured."), { status: 500 });
-  const model = process.env.MODEL || "anthropic/claude-opus-5.5";
+// ---------------------------------------------------------------------------
+// OpenRouter call with two safety nets for reasoning models (e.g. Claude Opus):
+//  1. Reasoning is turned off by default (REASONING_EFFORT=none) — these are
+//     short, structured outputs and reasoning only adds latency and cost. If
+//     the model rejects the parameter, retry without it and a larger budget.
+//  2. If the reply comes back empty because reasoning consumed max_tokens
+//     (finish_reason "length"), retry once with triple the budget.
+// ---------------------------------------------------------------------------
+function reasoningParam() {
+  const v = (process.env.REASONING_EFFORT || "none").toLowerCase();
+  if (v === "default" || v === "model") return undefined; // let the model decide
+  return { effort: v };
+}
+function textOf(data) {
+  const msg = data && data.choices && data.choices[0] && data.choices[0].message;
+  if (!msg) return "";
+  if (typeof msg.content === "string") return msg.content;
+  if (Array.isArray(msg.content)) return msg.content.map((p) => (p && typeof p.text === "string" ? p.text : "")).join("");
+  return "";
+}
+async function attempt(apiKey, body) {
   let res;
   try {
-    res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    res = await fetch(OPENROUTER_URL, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
+        // Optional attribution headers OpenRouter uses for its leaderboard (ASCII only).
         "HTTP-Referer": process.env.URL || "https://github.com",
-        "X-Title": "Finance QA Evaluator - judge panel",
+        "X-Title": "Finance QA Evaluator",
       },
-      body: JSON.stringify({ model, max_tokens: maxTokens, temperature, messages: [{ role: "user", content: prompt }] }),
+      body: JSON.stringify(body),
     });
   } catch (err) {
-    throw Object.assign(new Error("Could not reach OpenRouter: " + err.message), { status: 502 });
+    throw Object.assign(new Error(`Could not reach OpenRouter: ${err.message}`), { status: 502 });
   }
-  let data; try { data = await res.json(); } catch { throw Object.assign(new Error("OpenRouter returned a non-JSON response."), { status: 502 }); }
-  if (!res.ok) throw Object.assign(new Error((data && data.error && data.error.message) || `Upstream error ${res.status}`), { status: res.status });
-  const text = data?.choices?.[0]?.message?.content || "";
-  if (!text) throw Object.assign(new Error("Model returned an empty response."), { status: 502 });
-  return { text, model: data.model || model };
+  let data;
+  try { data = await res.json(); } catch { throw Object.assign(new Error("OpenRouter returned a non-JSON response."), { status: 502 }); }
+  return { res, data };
+}
+export async function complete(apiKey, base) {
+  const reasoning = reasoningParam();
+  let body = reasoning ? { ...base, reasoning } : { ...base };
+  let { res, data } = await attempt(apiKey, body);
+  const errMsg = () => (data && data.error && data.error.message) || "";
+
+  if (!res.ok && res.status === 400 && reasoning && /reason|effort|thinking/i.test(errMsg())) {
+    body = { ...base, max_tokens: Math.max(base.max_tokens * 3, 6000) };
+    ({ res, data } = await attempt(apiKey, body));
+  }
+  if (!res.ok) throw Object.assign(new Error(errMsg() || `Upstream error ${res.status}`), { status: res.status });
+
+  let text = textOf(data);
+  const finish = data.choices && data.choices[0] && data.choices[0].finish_reason;
+  if (!text && finish === "length") {
+    body = { ...body, max_tokens: (body.max_tokens || base.max_tokens) * 3 };
+    ({ res, data } = await attempt(apiKey, body));
+    if (!res.ok) throw Object.assign(new Error(errMsg() || `Upstream error ${res.status}`), { status: res.status });
+    text = textOf(data);
+  }
+  if (!text) {
+    const u = (data && data.usage) || {};
+    const rt = u.completion_tokens_details && u.completion_tokens_details.reasoning_tokens;
+    throw Object.assign(new Error(
+      `Model returned an empty response (finish_reason: ${(data.choices && data.choices[0] && data.choices[0].finish_reason) || "?"}; ` +
+      `completion tokens ${u.completion_tokens ?? "?"}${rt !== undefined ? ", of which reasoning " + rt : ""}). ` +
+      `Try raising MAX_TOKENS or setting REASONING_EFFORT=none in Netlify.`), { status: 502 });
+  }
+  return { text, model: data.model, usage: data.usage };
+}
+
+// Convenience wrapper used by suggest.mjs.
+export async function callModel(prompt, { maxTokens = 3000, temperature = 0.7 } = {}) {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) throw Object.assign(new Error("OPENROUTER_API_KEY is not configured."), { status: 500 });
+  const model = process.env.MODEL || DEFAULT_MODEL;
+  const r = await complete(apiKey, { model, max_tokens: maxTokens, temperature, messages: [{ role: "user", content: prompt }] });
+  return { text: r.text, model: r.model || model };
 }

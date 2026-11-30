@@ -57,7 +57,7 @@ browser and can be reset to the default.
 ```
  Instructor page (index.html)         Netlify Functions                      OpenRouter
 ┌───────────────────────────┐        ┌────────────────────────────┐        ┌──────────────────────┐
-│ schedule · roles · voice  │──────▶ │ evaluate.js  (scores)      │──────▶ │ anthropic/           │
+│ schedule · roles · voice  │──────▶ │ evaluate.mjs (scores)      │──────▶ │ anthropic/           │
 │ scores · session log      │◀────── │ suggest.mjs  (judge Qs)    │◀────── │   claude-opus-5.5    │
 │ "incoming from judges"    │◀─poll─ │ relay.mjs    (now / queue) │        └──────────────────────┘
 └───────────────────────────┘        │  keys: OPENROUTER_API_KEY  │
@@ -148,7 +148,10 @@ million input / output tokens); Claude Haiku 4.5 is roughly four times cheaper i
    - `ACCESS_CODE` = any passphrase for the instructor page (recommended)
    - `JUDGE_CODE` = a different passphrase for the judge panel (recommended)
    - `MODEL` (optional; defaults to `anthropic/claude-opus-5.5` — set to `anthropic/claude-haiku-4.5`
-     for the cheaper model), `MAX_TOKENS`, `TEMPERATURE`
+     for the cheaper model), `MAX_TOKENS` (default 2000), `TEMPERATURE` (default 0.2),
+     `REASONING_EFFORT` (default `none`: Claude Opus's internal reasoning is switched off for these
+     short structured outputs, which is faster and cheaper; the function retries with a larger budget
+     if a reply ever comes back empty)
 4. **Deploys → Trigger deploy → Deploy site** so the functions pick up the variables.
    Your evaluator is live at `https://<site-name>.netlify.app/`, the judge panel at `/judge`.
 
@@ -225,12 +228,12 @@ stated thesis) is remembered for that group.
 public/index.html              instructor page (UI, evaluation flow, session log, default prompt)
 public/judge.html              judge panel (suggested questions, Ask this / Send)
 public/config.js               course, sections, schedule, roles, judge personas — edit per class
-netlify/functions/evaluate.js  scores an exchange via OpenRouter; holds the API key
+netlify/functions/evaluate.mjs scores an exchange via OpenRouter
 netlify/functions/suggest.mjs  generates and caches judge questions per group
 netlify/functions/relay.mjs    "now presenting" + judge question queue (Netlify Blobs)
 netlify/functions/slides.mjs   stores extracted slide-deck text per group (Netlify Blobs)
 public/vendor/                 pdf.js and JSZip, used in the browser to extract deck text
-netlify/functions/_shared.mjs  auth, storage and model helpers for the two above
+netlify/functions/_shared.mjs  auth, storage and the OpenRouter call (with reasoning-model safety nets)
 netlify.toml                   Netlify build/redirect config
 prompts/                       all prompts as standalone Markdown (FI 623 role-aware prompt first)
 docs/PRD.md                    original product requirements document
