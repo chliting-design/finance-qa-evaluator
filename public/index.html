@@ -380,8 +380,8 @@ const SECTIONS = [
 const ROLES = {
   judge: {
     label: "External judge", graded: false,
-    hint: "Judge questions are not graded — only the presenters' response is scored.",
-    brief: "An industry or alumni judge. Do NOT grade the question. Score only the presenters' response.",
+    hint: "Judges question as a competing active fund manager, a skeptical investor, or a valuation analyst. Their question is not graded — only the presenters' response is scored.",
+    brief: "An external industry or alumni judge, questioning as a competing active fund manager (why your two names over mine, what is your edge), a skeptical investor (what is priced in, why now, what if you are wrong), or a valuation analyst (multiples, DCF assumptions, margins, growth, what the price implies). Do NOT grade the question. Score only the presenters' response, judged against the specific challenge the judge posed.",
   },
   risk: {
     label: "Risk Officer", graded: true,
@@ -411,7 +411,7 @@ Response: "{{A}}"
 
 GRADING CALIBRATION: Graduate-level finance students held to a HIGHER standard. Your scores should average ~20% LOWER than for a senior undergrad. Demand deep analytical reasoning, awareness of advanced concepts (e.g., risk-adjusted returns, multiples vs DCF, capital-structure trade-offs, correlation and diversification, scenario analysis), and synthesis across perspectives. Surface-level or generic answers should not score above 6.00/10. If a typical senior-level grade would be 10.00/10, give about 8.00/10 here.
 
-ROLE FIDELITY: Judge the question against the questioner's role brief above. Reward questions that stay in role AND use specifics from this pitch (these two tickers, the stated thesis, numbers the presenters gave). Penalize generic questions that any audience member could ask of any pitch. If the questioner is an External judge, do not grade the question: output Q_TOTAL:NA and leave QUESTION_FEEDBACK, QUESTION_UPGRADE and QUESTION_WHY as "n/a"; grade only the response.
+ROLE FIDELITY: Judge the question against the questioner's role brief above. Reward questions that stay in role AND use specifics from this pitch (these two tickers, the stated thesis, numbers the presenters gave). Penalize generic questions that any audience member could ask of any pitch. If the questioner is an External judge, do not grade the question: output Q_TOTAL:NA and leave QUESTION_FEEDBACK, QUESTION_UPGRADE and QUESTION_WHY as "n/a"; grade only the response, against the specific challenge the judge posed (fund-manager, skeptical-investor or valuation-analyst framing).
 
 Score using:
 PART A — QUESTION (/10): A1 Relevance to this pitch & role fidelity /5; A2 Depth & critical thinking /5
