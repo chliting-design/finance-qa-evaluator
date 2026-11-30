@@ -266,7 +266,7 @@ tr:hover td{background:var(--panel)}
   <div class="askrow" id="askrow"><span class="lbl">Asked by</span></div>
   <div class="rolehint" id="rolehint"></div>
 
-  <div class="ctx-wrap">
+  <div class="ctx-wrap" style="display:none">
     <label for="ctx">Context</label>
     <input id="ctx" type="text" placeholder="Auto-filled from the schedule — add the thesis or anything the judge should know" oninput="persist()">
   </div>
@@ -962,7 +962,7 @@ function flash(msg) {
 let incoming = [], lastTs = 0, relayPaused = false, relayBusy = false;
 
 function relayHeaders() {
-  const h = { "Content-Type": "application/json" };
+  const h = { "Content-Type": "application/json", "X-Role": "instructor" };
   const code = store.get(LS.code, ""); if (code) h["X-Access-Code"] = code;
   return h;
 }

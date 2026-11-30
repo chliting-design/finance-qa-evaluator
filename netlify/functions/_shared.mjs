@@ -26,7 +26,11 @@ export function auth(req, level /* "judge" | "instructor" */) {
   const instrOk = !instr || hi === instr;
   if (level === "instructor") return instrOk;
   const judgeOk = !judge || hj === judge;
-  return judgeOk || (instr && hi === instr);
+  // The instructor page may do judge-level things (read the queue, preview
+  // suggestions). With ACCESS_CODE set it proves itself with the code; with
+  // ACCESS_CODE unset (instructor side open) it identifies itself by header.
+  const instructorPage = instr ? hi === instr : req.headers.get("x-role") === "instructor";
+  return judgeOk || instructorPage;
 }
 
 // Netlify Blobs store, with an in-memory stand-in for local tests
