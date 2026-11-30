@@ -603,7 +603,7 @@ function renderDeckLine() {
   const g = slot().group, m = decks[g], el = $("deckline");
   el.innerHTML = m
     ? `<span class="ok">Deck on file:</span> ${esc(m.filename)} · ${m.pages || "?"} pages — used for judge questions and grading <button onclick="pickDeck('${esc(g)}')">replace</button>`
-    : `<span class="none">No deck for ${esc(g)}</span> — judge questions and grading will use tickers only <button onclick="pickDeck('${esc(g)}')">upload PDF / PPTX</button>`;
+    : `<span class="none">No deck for ${esc(g)}</span> <button onclick="pickDeck('${esc(g)}')">upload PDF / PPTX</button>`;
 }
 function pickDeck(group) { pendingDeckGroup = group; const f = $("deckfile"); f.value = ""; f.click(); }
 
