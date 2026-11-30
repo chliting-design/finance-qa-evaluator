@@ -38,12 +38,12 @@ const SECTIONS = [
 const ROLES = {
   risk: {
     label: "Risk Officer", graded: true,
-    hint: "Should probe downside: volatility, drawdown, correlation between the two names, concentration, valuation risk, leverage, scenario/stress, what breaks the thesis.",
+    hint: "",
     brief: "The firm's Risk Officer reviewing this two-stock recommendation before it reaches clients. A strong Risk Officer question targets what could go wrong with THESE positions: volatility and drawdown history, correlation and concentration between the two names, valuation risk, leverage or balance-sheet fragility, sensitivity to rates, macro or sector shocks, scenario or stress outcomes, position sizing and exit discipline, and what evidence would falsify the thesis.",
   },
   client: {
     label: "Prospective Client", graded: true,
-    hint: "Should probe suitability and value: thesis in plain terms, expected return vs. risk, horizon, fit in a portfolio, costs, what would change the recommendation.",
+    hint: "",
     brief: "A prospective client deciding whether to act on this recommendation. A strong Prospective Client question tests whether it is right for them: the thesis in plain language, expected return relative to the risk taken, time horizon, how the two names fit in a diversified portfolio, costs and taxes, what the group would do if prices moved sharply against them, and what would make them change the recommendation.",
   },
   judge: {
