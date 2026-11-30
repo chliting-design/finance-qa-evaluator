@@ -60,7 +60,7 @@ export async function callModel(prompt, { maxTokens = 900, temperature = 0.7 } =
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         "HTTP-Referer": process.env.URL || "https://github.com",
-        "X-Title": "Finance Q&A Evaluator — judge panel",
+        "X-Title": "Finance QA Evaluator - judge panel",
       },
       body: JSON.stringify({ model, max_tokens: maxTokens, temperature, messages: [{ role: "user", content: prompt }] }),
     });
