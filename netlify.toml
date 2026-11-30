@@ -1,14 +1,24 @@
 [build]
   publish = "public"
   functions = "netlify/functions"
+  # Installs @netlify/blobs for the judge-panel functions. No site build otherwise.
+  command = "npm ci --omit=dev"
 
 [build.environment]
   NODE_VERSION = "20"
 
-# Keep the old /evaluator path working for anyone who bookmarked it.
+[functions]
+  node_bundler = "esbuild"
+
+# Friendly paths
 [[redirects]]
   from = "/evaluator"
   to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/judge"
+  to = "/judge.html"
   status = 200
 
 [[headers]]
@@ -18,3 +28,8 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
     Permissions-Policy = "microphone=(self)"
+
+[[headers]]
+  for = "/judge*"
+  [headers.values]
+    X-Robots-Tag = "noindex"

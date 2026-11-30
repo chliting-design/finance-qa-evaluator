@@ -55,23 +55,46 @@ browser and can be reset to the default.
 ## Architecture
 
 ```
-Browser (public/index.html)            Netlify Function                 OpenRouter
-┌──────────────────────────┐   POST    ┌──────────────────────────┐    ┌───────────────────────┐
-│ Web Speech API (voice)   │ ───────▶  │ netlify/functions/       │ ─▶ │ anthropic/            │
-│ prompt template + rubric │  {prompt} │   evaluate.js            │    │   claude-opus-5.5     │
-│ parse Q_TOTAL / A_TOTAL  │ ◀───────  │ holds OPENROUTER_API_KEY │ ◀─ │                       │
-│ session log (localStorage)│  {text}  │ optional ACCESS_CODE     │    └───────────────────────┘
-└──────────────────────────┘           └──────────────────────────┘
+ Instructor page (index.html)         Netlify Functions                      OpenRouter
+┌───────────────────────────┐        ┌────────────────────────────┐        ┌──────────────────────┐
+│ schedule · roles · voice  │──────▶ │ evaluate.js  (scores)      │──────▶ │ anthropic/           │
+│ scores · session log      │◀────── │ suggest.mjs  (judge Qs)    │◀────── │   claude-opus-5.5    │
+│ "incoming from judges"    │◀─poll─ │ relay.mjs    (now / queue) │        └──────────────────────┘
+└───────────────────────────┘        │  keys: OPENROUTER_API_KEY  │
+                                     │  codes: ACCESS_CODE,       │        ┌──────────────────────┐
+ Judge page (judge.html)             │         JUDGE_CODE         │──────▶ │ Netlify Blobs        │
+┌───────────────────────────┐        └────────────────────────────┘        │ (cached suggestions, │
+│ follows "now presenting"  │──────▶   suggest / relay                     │  judge question queue│
+│ 6 suggested Qs · Ask this │                                              └──────────────────────┘
+└───────────────────────────┘
 ```
 
-- **No build step, no framework, no database.** One HTML file plus one 100-line serverless function.
+- **Two static pages plus three small serverless functions.** No framework, no database server;
+  the only persistent state is Netlify's built-in key-value store (Blobs), used for the judge panel.
 - **The API key never reaches the browser.** It lives in a Netlify environment variable and is read
-  only by the function.
-- **Optional access code.** Set `ACCESS_CODE` and the page asks for it once; the function rejects
-  requests without it, so strangers who find the URL cannot spend your credits.
-- **Session log lives in the browser** (`localStorage`). It survives a page refresh but is private
-  to that browser; export it after class. Nothing is stored server-side.
+  only by the functions.
+- **Two access codes.** `ACCESS_CODE` protects the instructor page; `JUDGE_CODE` protects the judge
+  panel. Each page asks once and remembers it. Strangers who find a URL cannot spend your credits.
+- **Session log lives in the instructor's browser** (`localStorage`). It survives a page refresh but
+  is private to that browser; export it after class.
 - **Model is swappable** via the `MODEL` environment variable (any OpenRouter model id).
+
+### The judge panel (`/judge`)
+
+External judges open `https://<site>/judge?s=FI623-1` on their phones (link and code come from the
+instructor; the page is not linked from the projector view and is marked `noindex`). The panel:
+
+- follows whichever group the instructor has selected (or the judge can pick one and pause following);
+- shows **six suggested questions** for that group, two for each judge persona — competing active fund
+  manager, skeptical investor, valuation analyst — generated once per group and cached, so any number
+  of judges can open it for the cost of one model call; **Regenerate** fetches a fresh set;
+- lets a judge tap **Ask this**, or type their own question and **Send**. The question appears within
+  three seconds in an *Incoming from judges* tray on the instructor's screen; one tap on **Use** drops
+  it into the Question box with the role already set to *External judge*, so the instructor only has
+  to capture the response.
+
+Judges' questions are never scored. Suggestions are thematic (valuation, risk, portfolio construction,
+what breaks the thesis) rather than news-driven, because the model has no live market data.
 
 ### Privacy notes for institutional review
 
@@ -95,19 +118,24 @@ million input / output tokens); Claude Haiku 4.5 is roughly four times cheaper i
 ### 2. Deploy to Netlify
 1. Fork or clone this repository to your own GitHub account.
 2. In Netlify: **Add new site → Import an existing project → GitHub** → pick the repo.
-   Build settings are read from `netlify.toml` (publish `public/`, functions `netlify/functions/`).
-   Leave the build command empty.
+   Build settings are read from `netlify.toml` (publish `public/`, functions `netlify/functions/`,
+   build command `npm ci`, which installs the one dependency the judge panel needs). Accept the defaults.
 3. **Site configuration → Environment variables** → add:
    - `OPENROUTER_API_KEY` = your key (required)
-   - `ACCESS_CODE` = any passphrase you choose (recommended)
+   - `ACCESS_CODE` = any passphrase for the instructor page (recommended)
+   - `JUDGE_CODE` = a different passphrase for the judge panel (recommended)
    - `MODEL` (optional; defaults to `anthropic/claude-opus-5.5` — set to `anthropic/claude-haiku-4.5`
      for the cheaper model), `MAX_TOKENS`, `TEMPERATURE`
-4. **Deploy.** Your evaluator is live at `https://<site-name>.netlify.app/`
-   (the legacy path `/evaluator` also works).
+4. **Deploys → Trigger deploy → Deploy site** so the functions pick up the variables.
+   Your evaluator is live at `https://<site-name>.netlify.app/`, the judge panel at `/judge`.
+
+> Deploy from GitHub rather than by drag-and-drop: the judge-panel functions depend on
+> `@netlify/blobs`, which is installed during the build. A drag-and-drop upload skips the build,
+> so the evaluator would work but the judge panel would not.
 
 ### 3. Customise for your class
-Open `public/index.html` and edit the `CONFIG` block at the top of the `<script>`. Everything
-class-specific lives there:
+Open `public/config.js` — it is shared by the instructor and judge pages, and everything
+class-specific lives there (the grading prompt itself is at the top of `index.html`'s script):
 
 ```js
 const COURSE = { code: "FI 623", title: "Investments", term: "Fall 2026" };
@@ -123,7 +151,7 @@ const SECTIONS = [
 ];
 
 const ROLES = { judge: {...}, risk: {...}, client: {...}, other: {...} };  // labels, hints, role briefs
-const DEFAULT_PROMPT = `...`;                                               // the grading prompt
+const JUDGE_PERSONAS = [ { id, label, brief }, ... ];                       // personas for suggested judge questions
 ```
 
 Keep student names out of this file if the repository is public — group labels and tickers are enough.
@@ -144,9 +172,12 @@ netlify dev                 # http://localhost:8888
 1. Open the site in **Chrome or Edge** (needed for voice input) on the classroom laptop. Allow the
    microphone when asked.
 2. Pick the section (top right) and click the presenting group on the schedule strip. Check the
-   *Now presenting* card: tickers, Risk Officer group, Prospective Client group.
+   *Now presenting* card: tickers, Risk Officer group, Prospective Client group. Before the session,
+   send the judges the panel link (bottom of the page, *copy link*) and the judge code.
 3. Tap who is asking. Judges go first, so *External judge* is the default; switch to *Risk Officer*
    or *Prospective Client* when the peer groups take over. The choice stays until you change it.
+   When a judge taps **Ask this** on their phone, the question appears in the *Incoming from judges*
+   tray — tap **Use** and it fills the Question box (role set to judge automatically).
 4. Press **Record** under the question while it is asked; press **Stop**. Repeat under *Presenter
    response*. Or type. Fix the transcript if the mic misheard a ticker.
 5. **Evaluate this exchange.** Scores and feedback appear in a few seconds. For a judge's question
@@ -167,8 +198,13 @@ stated thesis) is remembered for that group.
 ## Repository layout
 
 ```
-public/index.html              the whole app (UI + logic + schedule/role config + default prompt)
-netlify/functions/evaluate.js  serverless proxy; holds the API key
+public/index.html              instructor page (UI, evaluation flow, session log, default prompt)
+public/judge.html              judge panel (suggested questions, Ask this / Send)
+public/config.js               course, sections, schedule, roles, judge personas — edit per class
+netlify/functions/evaluate.js  scores an exchange via OpenRouter; holds the API key
+netlify/functions/suggest.mjs  generates and caches judge questions per group
+netlify/functions/relay.mjs    "now presenting" + judge question queue (Netlify Blobs)
+netlify/functions/_shared.mjs  auth, storage and model helpers for the two above
 netlify.toml                   Netlify build/redirect config
 prompts/                       all prompts as standalone Markdown (FI 623 role-aware prompt first)
 docs/PRD.md                    original product requirements document
@@ -178,7 +214,8 @@ legacy/claude-ai-widget.html   first prototype; runs only inside Claude.ai's wid
 
 ## Roadmap
 
-- Instructor uploads the group's slides so the judge grades relevance against actual content
+- Instructor uploads the group's slides so the judge grades relevance against actual content and
+  suggested judge questions reference the actual thesis
 - Per-criterion sub-scores (A1/A2/B1/B2/B3) with cited evidence
 - Instructor-uploaded rubric instead of the fixed one
 - Server-side session storage so a log can be reopened from another device

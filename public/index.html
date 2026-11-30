@@ -69,6 +69,22 @@ input,select,textarea{font-family:inherit}
 .role.active.other{background:var(--q-dim);border-color:var(--q);color:var(--q-soft)}
 .rolehint{font-size:11.5px;color:var(--muted);margin:-4px 0 10px;min-height:14px}
 
+/* ---------- Incoming judge questions ---------- */
+.tray{display:none;background:var(--judge-dim);border:1px solid var(--judge);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.tray.on{display:block;animation:fadeup .25s ease}
+.tray h4{font-size:10px;font-weight:700;color:var(--judge);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.tray h4 button{background:none;border:none;color:var(--faint);font-size:11px;text-decoration:underline;text-transform:none;letter-spacing:0;font-weight:500}
+.inq{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:8px 10px;margin-bottom:6px}
+.inq:last-child{margin-bottom:0}
+.inq .who{font-size:10px;font-weight:700;color:var(--judge);text-transform:uppercase;letter-spacing:.04em}
+.inq .txt{font-size:13px;color:var(--text);margin-top:2px}
+.inq .use{background:linear-gradient(135deg,#6c63ff,#9d8fff);color:#fff;border:none;border-radius:7px;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+.inq .dis{background:none;border:none;color:var(--faint);font-size:16px;line-height:1}
+.inq .dis:hover{color:var(--rec)}
+.judgelink{font-size:11px;color:var(--faint);text-align:center;margin-top:6px}
+.judgelink code{font-family:var(--mono);color:var(--muted)}
+.judgelink button{background:none;border:none;color:var(--q-soft);font-size:11px;text-decoration:underline;margin-left:4px}
+
 /* ---------- Context ---------- */
 .ctx-wrap{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:9px 14px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
 .ctx-wrap label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
@@ -233,6 +249,11 @@ tr:hover td{background:var(--panel)}
     </div>
   </div>
 
+  <div class="tray" id="tray">
+    <h4><span>Incoming from judges (<span id="traycount">0</span>)</span><button onclick="dismissAll()">dismiss all</button></h4>
+    <div id="traylist"></div>
+  </div>
+
   <div class="panels">
     <div class="panel" id="pnl-q">
       <div class="phead">
@@ -332,73 +353,22 @@ tr:hover td{background:var(--panel)}
     </div>
   </div>
 
+  <p class="judgelink">Judge panel (do not show on the projector): <code id="judgeurl"></code><button onclick="copyJudgeLink()">copy link</button></p>
   <p class="foot">Scores are AI-generated suggestions; the instructor reviews every exchange and sets final grades.<br>
     Judges' questions are not graded — only the presenters' response to them. Voice input needs Chrome or Edge.</p>
 </div>
 
+<script src="config.js"></script>
 <script>
 /* =====================================================================
-   CONFIG — edit this block for your class
+   CONFIG — class schedule and roles are in config.js; endpoints here
    ===================================================================== */
 
 // Endpoint of the serverless proxy (see netlify/functions/evaluate.js).
 const API_URL = "/.netlify/functions/evaluate";
 
-const COURSE = { code: "FI 623", title: "Investments", term: "Fall 2026" };
-
-// One entry per section. `unit` is what the schedule calls a group.
-// Student names are intentionally NOT included here (this file is public).
-const SECTIONS = [
-  {
-    id: "FI623-1", label: "FI623-1", unit: "Group", judges: "External judges",
-    when: "Tue Dec 1, 2026 · 11:00 AM–1:50 PM · 12-min pitch + 10-min Q&A",
-    slots: [
-      { time: "11:05–11:27 AM",    group: "Group 1", tickers: "MSFT / AMZN",  risk: "Group 3", client: "Group 7" },
-      { time: "11:27–11:49 AM",    group: "Group 2", tickers: "JNJ / HOOD",   risk: "Group 5", client: "Group 8" },
-      { time: "11:49 AM–12:11 PM", group: "Group 3", tickers: "KO / META",    risk: "Group 7", client: "Group 9" },
-      { time: "12:11–12:33 PM",    group: "Group 5", tickers: "LLY / NVDA",   risk: "Group 8", client: "Group 1" },
-      { time: "12:33–12:55 PM",    group: "Group 7", tickers: "GOOGL / COST", risk: "Group 9", client: "Group 2" },
-      { time: "12:55–1:17 PM",     group: "Group 8", tickers: "CVX / VRT",    risk: "Group 1", client: "Group 3" },
-      { time: "1:17–1:39 PM",      group: "Group 9", tickers: "AXON / MCK",   risk: "Group 2", client: "Group 5" },
-    ],
-  },
-  {
-    id: "FI623-2", label: "FI623-2", unit: "Team", judges: "Alumni judges",
-    when: "Tue Dec 1, 2026 · 6:30–9:00 PM · 15-min pitch + 10-min Q&A",
-    slots: [
-      { time: "6:35–7:00 PM", group: "Team 1", tickers: "MU / XOM",    risk: "Team 3", client: "Team 4" },
-      { time: "7:00–7:25 PM", group: "Team 2", tickers: "META / COST", risk: "Team 4", client: "Team 5" },
-      { time: "7:25–7:50 PM", group: "Team 3", tickers: "KO / AMD",    risk: "Team 5", client: "Team 1" },
-      { time: "7:50–8:15 PM", group: "Team 4", tickers: "MSFT / LLY",  risk: "Team 1", client: "Team 2" },
-      { time: "8:15–8:40 PM", group: "Team 5", tickers: "AVGO / TSLA", risk: "Team 2", client: "Team 3" },
-    ],
-  },
-];
-
-// Who is asking. The brief is sent to the model so it can judge whether the
-// question stays in role. Edit the briefs to match your assignment sheet.
-const ROLES = {
-  judge: {
-    label: "External judge", graded: false,
-    hint: "Judges question as a competing active fund manager, a skeptical investor, or a valuation analyst. Their question is not graded — only the presenters' response is scored.",
-    brief: "An external industry or alumni judge, questioning as a competing active fund manager (why your two names over mine, what is your edge), a skeptical investor (what is priced in, why now, what if you are wrong), or a valuation analyst (multiples, DCF assumptions, margins, growth, what the price implies). Do NOT grade the question. Score only the presenters' response, judged against the specific challenge the judge posed.",
-  },
-  risk: {
-    label: "Risk Officer", graded: true,
-    hint: "Should probe downside: volatility, drawdown, correlation between the two names, concentration, valuation risk, leverage, scenario/stress, what breaks the thesis.",
-    brief: "The firm's Risk Officer reviewing this two-stock recommendation before it reaches clients. A strong Risk Officer question targets what could go wrong with THESE positions: volatility and drawdown history, correlation and concentration between the two names, valuation risk, leverage or balance-sheet fragility, sensitivity to rates, macro or sector shocks, scenario or stress outcomes, position sizing and exit discipline, and what evidence would falsify the thesis.",
-  },
-  client: {
-    label: "Prospective Client", graded: true,
-    hint: "Should probe suitability and value: thesis in plain terms, expected return vs. risk, horizon, fit in a portfolio, costs, what would change the recommendation.",
-    brief: "A prospective client deciding whether to act on this recommendation. A strong Prospective Client question tests whether it is right for them: the thesis in plain language, expected return relative to the risk taken, time horizon, how the two names fit in a diversified portfolio, costs and taxes, what the group would do if prices moved sharply against them, and what would make them change the recommendation.",
-  },
-  other: {
-    label: "Other", graded: true,
-    hint: "Any other student or audience member. Graded on relevance and depth; no role requirement.",
-    brief: "A student or audience member with no assigned role. Grade relevance and depth; role fidelity does not apply.",
-  },
-};
+// COURSE, SECTIONS, ROLES and JUDGE_PERSONAS live in config.js (shared with judge.html).
+const RELAY_URL = "/.netlify/functions/relay";
 
 const DEFAULT_PROMPT = `[${COURSE.code} ${COURSE.title.toUpperCase()} — GRADUATE-LEVEL stock-pitch Q&A grading]
 Section: {{SECTION}} | Presenting: {{GROUP}} ({{TICKERS}}) | Exchange #{{EX}}
@@ -479,6 +449,7 @@ function setSection(i, initial) {
   $("subtitle").textContent = sec().when + " · " + sec().judges + " ask first, then the assigned " + sec().unit.toLowerCase() + "s";
   const saved = store.get(LS.group + sec().id, 0);
   slotIdx = Math.min(Math.max(0, saved), sec().slots.length - 1);
+  incoming = []; lastTs = 0; renderTray();
   renderSchedule(); setSlot(slotIdx, true);
   if (!initial) reset();
 }
@@ -505,6 +476,7 @@ function setSlot(i, initial) {
   const edited = store.get(LS.ctxEdit + sec().id + ":" + s.group, null);
   $("ctx").value = edited !== null ? edited : defaultCtx(s);
   renderRoles(); updateEx();
+  publishNow(); updateJudgeLink();
 }
 function defaultCtx(s) { return `${COURSE.code} ${COURSE.title} two-stock pitch: ${s.tickers}`; }
 
@@ -620,7 +592,7 @@ async function callApi(prompt) {
   if (res.status === 401) {
     const entered = window.prompt("Enter the instructor access code for this evaluator:");
     if (entered === null) throw new Error("Access code required.");
-    store.set(LS.code, entered.trim()); return callApi(prompt);
+    store.set(LS.code, entered.trim()); relayPaused = false; return callApi(prompt);
   }
   if (!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
   return data;
@@ -809,7 +781,72 @@ function flash(msg) {
   setTimeout(() => { b.className = "errbox"; b.style.background = ""; b.style.borderColor = ""; b.style.color = ""; }, 2500);
 }
 
+/* =====================================================================
+   Judge panel relay — publishes the selected group, receives judge questions
+   ===================================================================== */
+let incoming = [], lastTs = 0, relayPaused = false, relayBusy = false;
+
+function relayHeaders() {
+  const h = { "Content-Type": "application/json" };
+  const code = store.get(LS.code, ""); if (code) h["X-Access-Code"] = code;
+  return h;
+}
+function publishNow() {
+  const s = slot();
+  fetch(RELAY_URL, { method: "POST", headers: relayHeaders(), body: JSON.stringify({ action: "now", section: sec().id, group: s.group, tickers: s.tickers, time: s.time }) })
+    .catch(() => {});
+}
+async function pollRelay() {
+  if (relayBusy || relayPaused || document.visibilityState !== "visible") return;
+  relayBusy = true;
+  try {
+    const res = await fetch(RELAY_URL + "?section=" + encodeURIComponent(sec().id) + "&since=" + lastTs, { headers: relayHeaders() });
+    if (res.status === 401) { relayPaused = true; return; } // resumes once an access code is entered via Evaluate
+    if (!res.ok) return;
+    const d = await res.json();
+    let added = false;
+    (d.queue || []).forEach((item) => {
+      if (!incoming.some((x) => x.id === item.id)) { incoming.push(item); added = true; }
+      lastTs = Math.max(lastTs, item.ts);
+    });
+    if (added) renderTray();
+  } catch {} finally { relayBusy = false; }
+}
+function renderTray() {
+  const items = incoming.filter((i) => !i.gone);
+  $("traycount").textContent = items.length;
+  $("tray").className = "tray" + (items.length ? " on" : "");
+  $("traylist").innerHTML = items.map((i) => `
+    <div class="inq">
+      <div><div class="who">${esc(i.personaLabel || "Judge")}${i.group ? " · for " + esc(i.group) : ""}</div><div class="txt">${esc(i.question)}</div></div>
+      <button class="use" onclick="useIncoming('${esc(i.id)}')">Use</button>
+      <button class="dis" title="Dismiss" onclick="dismissIncoming('${esc(i.id)}')">×</button>
+    </div>`).join("");
+}
+function useIncoming(id) {
+  const i = incoming.find((x) => x.id === id); if (!i) return;
+  setRole("judge");
+  const ta = $("txt-q"); ta.value = i.question; onChange("q");
+  consumeIncoming(id);
+  ta.focus();
+}
+function dismissIncoming(id) { consumeIncoming(id); }
+function dismissAll() { incoming.filter((i) => !i.gone).forEach((i) => consumeIncoming(i.id)); }
+function consumeIncoming(id) {
+  const i = incoming.find((x) => x.id === id); if (i) i.gone = true;
+  renderTray();
+  fetch(RELAY_URL, { method: "POST", headers: relayHeaders(), body: JSON.stringify({ action: "consume", section: sec().id, id }) }).catch(() => {});
+}
+function judgeUrl() { return location.origin + location.pathname.replace(/[^/]*$/, "") + "judge?s=" + encodeURIComponent(sec().id); }
+function updateJudgeLink() { $("judgeurl").textContent = judgeUrl(); }
+function copyJudgeLink() {
+  navigator.clipboard.writeText(judgeUrl()).then(() => flash("Judge panel link copied. Send it to the judges with the judge code."), () => showError("Clipboard blocked — copy the link text manually."));
+}
+setInterval(pollRelay, 3000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pollRelay(); });
+
 init();
+pollRelay();
 </script>
 </body>
 </html>

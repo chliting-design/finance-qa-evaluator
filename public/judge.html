@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FI 623 Judge Panel</title>
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --bg:#1e1e2f; --panel:#353550; --panel2:#2d2d44; --input:#3a3a55; --border:#4e4e6e;
+  --text:#eeedf8; --muted:#9a98b8; --faint:#6e6c8a;
+  --q:#7c73ff; --q-soft:#c0bbff; --q-dim:rgba(124,115,255,.22);
+  --judge:#d4b85c; --judge-dim:rgba(212,184,92,.16);
+  --ok:#2dcb8f; --ok-dim:rgba(45,203,143,.16); --err:#ff7b7b;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);padding:1rem 1rem 3rem;min-height:100vh;line-height:1.45}
+.wrap{max-width:640px;margin:0 auto}
+button{font-family:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+textarea,input{font-family:inherit}
+
+.hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.hdr h1{font-size:18px;font-weight:700}
+.hdr h1 span{color:var(--muted);font-weight:500}
+.hdr p{font-size:12px;color:var(--muted);margin-top:2px}
+.seg{display:inline-flex;background:var(--input);border:1px solid var(--border);border-radius:9px;padding:3px;gap:3px}
+.seg button{background:transparent;border:none;color:var(--muted);font-size:12px;font-weight:700;padding:6px 12px;border-radius:6px}
+.seg button.active{background:#6c63ff;color:#fff}
+
+.now{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.now .big{font-size:17px;font-weight:700}
+.now .big em{font-style:normal;color:var(--q-soft);font-family:var(--mono);font-size:15px}
+.now .sub{font-size:12px;color:var(--muted);margin-top:3px}
+.follow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:8px 0 10px}
+.follow input{width:16px;height:16px;accent-color:#6c63ff}
+.sched{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.slot{flex:1;min-width:96px;background:var(--input);border:1px solid var(--border);border-radius:8px;padding:6px 8px;text-align:left;color:var(--muted)}
+.slot.active{background:#6c63ff;border-color:#6c63ff;color:#fff}
+.slot .g{font-size:12px;font-weight:700} .slot .k{font-size:11px;opacity:.9}
+
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.toolbar h2{font-size:11px;font-weight:700;color:var(--judge);text-transform:uppercase;letter-spacing:.06em}
+.toolbar .meta{font-size:11px;color:var(--faint);font-family:var(--mono)}
+.smallbtn{font-size:11px;font-weight:600;padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:var(--input);color:var(--muted)}
+.smallbtn:hover{color:var(--text);border-color:var(--q)}
+.persona{margin-bottom:12px}
+.persona h3{font-size:12px;font-weight:700;color:var(--judge);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.persona h3 small{font-weight:500;color:var(--faint);font-size:11px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:6px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.card p{font-size:14px;line-height:1.45}
+.card.sent{border-color:var(--ok)}
+.ask{background:linear-gradient(135deg,#6c63ff,#9d8fff);color:#fff;border:none;border-radius:8px;padding:9px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+.ask:hover{filter:brightness(1.1)}
+.card.sent .ask{background:var(--ok-dim);color:var(--ok)}
+.own{background:var(--panel2);border:1px dashed var(--border);border-radius:10px;padding:10px 12px;margin-top:14px}
+.own h3{font-size:12px;font-weight:700;color:var(--judge);margin-bottom:6px}
+.own textarea{width:100%;min-height:70px;background:var(--input);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;padding:9px;resize:vertical;outline:none}
+.own .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.own select{background:var(--input);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:7px 9px;font-size:12px}
+.empty{background:var(--panel2);border:1px dashed var(--border);border-radius:10px;padding:16px;text-align:center;color:var(--muted);font-size:13px}
+.gen{display:block;width:100%;margin-top:10px;padding:12px;background:linear-gradient(135deg,#6c63ff,#9d8fff);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:700}
+.gen:disabled{background:var(--input);color:var(--faint)}
+.msg{display:none;border-radius:8px;padding:9px 12px;font-size:12.5px;margin:8px 0;white-space:pre-wrap}
+.msg.err{display:block;background:rgba(240,90,90,.12);border:1px solid rgba(240,90,90,.4);color:#ffb3b3}
+.msg.ok{display:block;background:var(--ok-dim);border:1px solid rgba(45,203,143,.4);color:#9fe1cb}
+.foot{margin-top:1.5rem;font-size:11px;color:var(--faint);text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <h1 id="title">FI 623 <span>· Judge panel</span></h1>
+      <p id="subtitle"></p>
+    </div>
+    <div class="seg" id="sections"></div>
+  </div>
+
+  <div class="now">
+    <div class="big" id="now-big">—</div>
+    <div class="sub" id="now-sub"></div>
+  </div>
+  <label class="follow"><input type="checkbox" id="follow" checked onchange="onFollow()"> Follow the instructor's selection <span id="follow-state"></span></label>
+  <div class="sched" id="sched"></div>
+
+  <div class="msg" id="msg"></div>
+
+  <div class="toolbar">
+    <h2>Suggested questions for this group</h2>
+    <span class="meta" id="sug-meta"></span>
+    <button class="smallbtn" id="regen" onclick="loadSuggestions(true)" style="display:none">Regenerate</button>
+  </div>
+  <div id="suggestions"><div class="empty">Loading…</div></div>
+
+  <div class="own">
+    <h3>Or ask your own</h3>
+    <textarea id="own" placeholder="Type your question…"></textarea>
+    <div class="row">
+      <select id="own-persona"></select>
+      <button class="ask" onclick="sendOwn()">Send to instructor</button>
+    </div>
+  </div>
+
+  <p class="foot">Tap <b>Ask this</b> and the question appears on the instructor's screen; then ask it aloud.<br>
+    Judges' questions are not graded — the students' responses are.</p>
+</div>
+
+<script src="config.js"></script>
+<script>
+const RELAY_URL = "/.netlify/functions/relay", SUGGEST_URL = "/.netlify/functions/suggest";
+const $ = (id) => document.getElementById(id);
+const LS = { code: "fqa.judgecode", section: "fi623.judge.section" };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+let secIdx = 0, slotIdx = 0, follow = true, suggestions = null, sent = new Set(), loadingFor = "";
+const sec = () => SECTIONS[secIdx], slot = () => sec().slots[slotIdx];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function init() {
+  const param = new URLSearchParams(location.search).get("s");
+  const saved = param || store.get(LS.section, SECTIONS[0].id);
+  secIdx = Math.max(0, SECTIONS.findIndex((s) => s.id === saved));
+  SECTIONS.forEach((s, i) => { const b = document.createElement("button"); b.textContent = s.label; b.id = "sec-" + s.id; b.onclick = () => setSection(i); $("sections").appendChild(b); });
+  JUDGE_PERSONAS.forEach((p) => { const o = document.createElement("option"); o.value = p.id; o.textContent = p.label; $("own-persona").appendChild(o); });
+  setSection(secIdx);
+  setInterval(poll, 4000); poll();
+}
+function setSection(i) {
+  secIdx = i; store.set(LS.section, sec().id);
+  SECTIONS.forEach((s) => $("sec-" + s.id).classList.toggle("active", s.id === sec().id));
+  $("subtitle").textContent = sec().when;
+  const el = $("sched"); el.innerHTML = "";
+  sec().slots.forEach((s, j) => {
+    const b = document.createElement("button"); b.className = "slot"; b.id = "slot-" + j;
+    b.innerHTML = `<div class="g">${esc(s.group)}</div><div class="k">${esc(s.tickers)}</div>`;
+    b.onclick = () => { follow = false; $("follow").checked = false; onFollow(); setSlot(j); };
+    el.appendChild(b);
+  });
+  setSlot(0);
+}
+function setSlot(j) {
+  slotIdx = j; sec().slots.forEach((_, k) => $("slot-" + k).classList.toggle("active", k === j));
+  const s = slot();
+  $("now-big").innerHTML = `${esc(s.group)} <em>${esc(s.tickers)}</em>`;
+  $("now-sub").textContent = `${s.time} · Risk Officer: ${s.risk} · Prospective Client: ${s.client}`;
+  loadSuggestions(false);
+}
+function onFollow() { follow = $("follow").checked; $("follow-state").textContent = follow ? "" : "(paused — pick a group above)"; if (follow) poll(); }
+
+function headers() { const h = { "Content-Type": "application/json" }; const c = store.get(LS.code, ""); if (c) h["X-Judge-Code"] = c; return h; }
+async function api(url, opts) {
+  const res = await fetch(url, { ...opts, headers: headers() });
+  let data = {}; try { data = await res.json(); } catch {}
+  if (res.status === 401) {
+    const entered = window.prompt("Enter the judge access code:");
+    if (entered === null) throw new Error("Access code required.");
+    store.set(LS.code, entered.trim()); return api(url, opts);
+  }
+  if (!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
+  return data;
+}
+
+let pollBusy = false;
+async function poll() {
+  if (pollBusy || document.visibilityState !== "visible") return; pollBusy = true;
+  try {
+    const d = await api(RELAY_URL + "?section=" + encodeURIComponent(sec().id), { method: "GET" });
+    if (follow && d.now && d.now.group) {
+      const j = sec().slots.findIndex((s) => s.group === d.now.group);
+      if (j >= 0 && j !== slotIdx) setSlot(j);
+    }
+  } catch (e) { /* quiet: relay is a convenience */ } finally { pollBusy = false; }
+}
+
+async function loadSuggestions(fresh) {
+  const s = slot(), key = sec().id + "|" + s.group;
+  loadingFor = key; suggestions = null; $("regen").style.display = "none"; $("sug-meta").textContent = "";
+  $("suggestions").innerHTML = `<div class="empty">${fresh ? "Generating new questions…" : "Loading suggestions…"}</div>`;
+  try {
+    const d = await api(SUGGEST_URL, { method: "POST", body: JSON.stringify({ section: sec().id, group: s.group, tickers: s.tickers, personas: JUDGE_PERSONAS, fresh: !!fresh }) });
+    if (loadingFor !== key) return; // user moved on
+    suggestions = d.questions; renderSuggestions();
+    $("regen").style.display = ""; $("sug-meta").textContent = (d.cached ? "cached · " : "") + (d.model || "");
+  } catch (err) {
+    if (loadingFor !== key) return;
+    $("suggestions").innerHTML = `<div class="empty">Suggestions unavailable: ${esc(err.message)}</div><button class="gen" onclick="loadSuggestions(false)">Try again</button>`;
+  }
+}
+function renderSuggestions() {
+  const s = slot(), box = $("suggestions"); box.innerHTML = "";
+  JUDGE_PERSONAS.forEach((p) => {
+    const qs = suggestions.filter((q) => q.persona === p.id); if (!qs.length) return;
+    const sec_ = document.createElement("div"); sec_.className = "persona";
+    sec_.innerHTML = `<h3>${esc(p.label)}</h3>` + qs.map((q) => {
+      const k = sec().id + "|" + s.group + "|" + q.id, done = sent.has(k);
+      return `<div class="card ${done ? "sent" : ""}" id="card-${esc(q.id)}"><p>${esc(q.text)}</p><button class="ask" onclick="askThis('${esc(q.id)}')">${done ? "Sent ✓" : "Ask this"}</button></div>`;
+    }).join("");
+    box.appendChild(sec_);
+  });
+}
+async function askThis(id) {
+  const q = suggestions.find((x) => x.id === id); if (!q) return;
+  await send(q.text, q.persona, q.personaLabel, () => { sent.add(sec().id + "|" + slot().group + "|" + id); renderSuggestions(); });
+}
+async function sendOwn() {
+  const text = $("own").value.trim(); if (text.length < 5) { note("Type a question first.", true); return; }
+  const p = JUDGE_PERSONAS.find((x) => x.id === $("own-persona").value) || JUDGE_PERSONAS[0];
+  await send(text, p.id, p.label, () => { $("own").value = ""; });
+}
+async function send(question, persona, personaLabel, onOk) {
+  try {
+    await api(RELAY_URL, { method: "POST", body: JSON.stringify({ action: "ask", section: sec().id, group: slot().group, question, persona, personaLabel }) });
+    onOk && onOk(); note("Sent to the instructor's screen — go ahead and ask it aloud.", false);
+  } catch (err) { note("Could not send: " + err.message + "\nJust ask the question aloud; the instructor will record it.", true); }
+}
+function note(text, isErr) { const m = $("msg"); m.textContent = text; m.className = "msg " + (isErr ? "err" : "ok"); clearTimeout(note._t); note._t = setTimeout(() => (m.className = "msg"), 4000); }
+init();
+</script>
+</body>
+</html>
