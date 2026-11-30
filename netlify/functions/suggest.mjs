@@ -73,7 +73,7 @@ export default async (req) => {
   const deck = await db.get(`slides/${safeId(section)}/${safeId(group)}`, { type: "json" });
 
   let result;
-  try { result = await callModel(buildPrompt({ section, group, tickers, ctx, personas, deck }), { maxTokens: 1100 }); }
+  try { result = await callModel(buildPrompt({ section, group, tickers, ctx, personas, deck }), { maxTokens: 4000 }); }
   catch (err) { return json(err.status || 502, { error: err.message }); }
 
   const questions = parse(result.text, personas);

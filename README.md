@@ -149,9 +149,11 @@ million input / output tokens); Claude Haiku 4.5 is roughly four times cheaper i
    - `JUDGE_CODE` = a different passphrase for the judge panel (recommended)
    - `MODEL` (optional; defaults to `anthropic/claude-opus-5.5` — set to `anthropic/claude-haiku-4.5`
      for the cheaper model), `MAX_TOKENS` (default 2000), `TEMPERATURE` (default 0.2),
-     `REASONING_EFFORT` (default `none`: Claude Opus's internal reasoning is switched off for these
-     short structured outputs, which is faster and cheaper; the function retries with a larger budget
-     if a reply ever comes back empty)
+     `REASONING_EFFORT` (evaluations; default `none` — Claude Opus's internal reasoning is off for
+     the live grading call, which is faster and cheaper) and `SUGGEST_REASONING_EFFORT` (judge
+     suggestions; default `low` — they are generated once per group and cached, so a few seconds of
+     careful deck reading are worth it). Values `none`/`minimal`/`low`/`medium`/`high`/`default`.
+     The call retries with a larger budget if a reply ever comes back empty.
 4. **Deploys → Trigger deploy → Deploy site** so the functions pick up the variables.
    Your evaluator is live at `https://<site-name>.netlify.app/`, the judge panel at `/judge`.
 

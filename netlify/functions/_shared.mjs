@@ -55,14 +55,18 @@ export const safeId = (s) => String(s || "").replace(/[^A-Za-z0-9_-]+/g, "_").sl
 
 // ---------------------------------------------------------------------------
 // OpenRouter call with two safety nets for reasoning models (e.g. Claude Opus):
-//  1. Reasoning is turned off by default (REASONING_EFFORT=none) — these are
-//     short, structured outputs and reasoning only adds latency and cost. If
-//     the model rejects the parameter, retry without it and a larger budget.
+//  1. Reasoning effort is set per call. Defaults: evaluations "none" (live, in
+//     front of the class — speed matters, the rubric already structures the
+//     task); judge suggestions "low" (generated once per group and cached, so a
+//     few extra seconds spent reading the deck are worth it). Override with the
+//     REASONING_EFFORT (evaluations) and SUGGEST_REASONING_EFFORT (suggestions)
+//     environment variables: none | minimal | low | medium | high | default.
+//     If the model rejects the parameter, retry without it and a larger budget.
 //  2. If the reply comes back empty because reasoning consumed max_tokens
 //     (finish_reason "length"), retry once with triple the budget.
 // ---------------------------------------------------------------------------
-function reasoningParam() {
-  const v = (process.env.REASONING_EFFORT || "none").toLowerCase();
+export function reasoningParam(envName, fallback) {
+  const v = (process.env[envName] || fallback || "none").toLowerCase();
   if (v === "default" || v === "model") return undefined; // let the model decide
   return { effort: v };
 }
@@ -94,8 +98,7 @@ async function attempt(apiKey, body) {
   try { data = await res.json(); } catch { throw Object.assign(new Error("OpenRouter returned a non-JSON response."), { status: 502 }); }
   return { res, data };
 }
-export async function complete(apiKey, base) {
-  const reasoning = reasoningParam();
+export async function complete(apiKey, base, { reasoning = reasoningParam("REASONING_EFFORT", "none") } = {}) {
   let body = reasoning ? { ...base, reasoning } : { ...base };
   let { res, data } = await attempt(apiKey, body);
   const errMsg = () => (data && data.error && data.error.message) || "";
@@ -125,11 +128,11 @@ export async function complete(apiKey, base) {
   return { text, model: data.model, usage: data.usage };
 }
 
-// Convenience wrapper used by suggest.mjs.
-export async function callModel(prompt, { maxTokens = 3000, temperature = 0.7 } = {}) {
+// Convenience wrapper used by suggest.mjs (judge questions: low reasoning by default).
+export async function callModel(prompt, { maxTokens = 4000, temperature = 0.7, reasoning = reasoningParam("SUGGEST_REASONING_EFFORT", "low") } = {}) {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw Object.assign(new Error("OPENROUTER_API_KEY is not configured."), { status: 500 });
   const model = process.env.MODEL || DEFAULT_MODEL;
-  const r = await complete(apiKey, { model, max_tokens: maxTokens, temperature, messages: [{ role: "user", content: prompt }] });
+  const r = await complete(apiKey, { model, max_tokens: maxTokens, temperature, messages: [{ role: "user", content: prompt }] }, { reasoning });
   return { text: r.text, model: r.model || model };
 }
