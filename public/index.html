@@ -232,7 +232,6 @@ tr:hover td{background:var(--panel)}
   <div class="hdr">
     <div>
       <h1 id="title">FI 623 Investments <span>· Presentation Q&A Evaluator</span></h1>
-      <p id="subtitle"></p>
     </div>
     <div class="seg" id="sections"></div>
   </div>
@@ -487,7 +486,7 @@ function init() {
 function setSection(i, initial) {
   secIdx = i; store.set(LS.section, sec().id);
   SECTIONS.forEach((s) => $("sec-" + s.id).classList.toggle("active", s.id === sec().id));
-  $("subtitle").textContent = sec().when + " · " + sec().judges + " ask first, then the assigned " + sec().unit.toLowerCase() + "s";
+  $("subtitle").textContent = "";
   const saved = store.get(LS.group + sec().id, 0);
   slotIdx = Math.min(Math.max(0, saved), sec().slots.length - 1);
   incoming = []; lastTs = 0; renderTray();
